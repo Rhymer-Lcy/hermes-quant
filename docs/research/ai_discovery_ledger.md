@@ -778,3 +778,14 @@ gold's rally is removed (P2 -16.5% vs P0 -22.2%), at about 1.7 points of CAGR.
 R17b ETF rotation, 2013-10..2026-11: top-2 by 60-day return CAGR +7.2%, maxDD -57.2%, Sharpe 0.43;
 equal weight of the six +9.8%, -30.4%, 0.69. P(Sharpe gap <= 0) = 0.89: FAIL. The rotation's
 drawdown is the 2015 crash plus whipsaw; momentum among these six assets did not pay.
+
+### R18 registration (2026-12-01): redemption-aware double-low
+
+Descriptive check that motivated it (no outcome looked at): the frozen double-low top 20 held on
+average 2.1 names per month whose parity was >= 130 on >= 10 of the last 30 sessions (any such
+name in 72 of 107 months; 8-11 names in early 2026). Deep in-the-money, near-zero-premium bonds
+score low on price + premium. Mechanism: inside that zone an issuer can announce a forced
+redemption, after which holders must convert or sell and the stock often faces conversion
+selling. Rule: such names are made ineligible at each month-end; everything else frozen (20
+names, 5 bp per side, CB lake 2018-01..2026-11). `scripts/research/r18_cb_redemption_aware.py`.
+PASS: paired monthly excess over the frozen book > 0 with NW t >= 2.
