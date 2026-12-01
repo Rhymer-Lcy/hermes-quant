@@ -718,3 +718,25 @@ execution close, as R2. Fama-MacBeth: monthly OLS of the 1%/99%-winsorised label
 - Descriptive: ON20 deciles, 2018-2020 vs 2021-2026, high vs low market-volatility months, all
   control t-values, the ID20 coefficient with both decompositions in the regression, IC of the
   model scores.
+
+### R16 registration (2026-12-01, before any run): genetic-programming search for orthogonal alpha
+
+Search (exploratory, `scripts/research/r16_gp_alpha.py search`, 199): formulas over nine daily
+terminals (return, overnight, intraday, high/low range, turnover, log amount, EP, BP, log free-float
+cap) with time-series operators (mean, std, delta, max, min, z-score over 5/10/20/60 days;
+rolling correlation over 10/20/60), arithmetic, negation, absolute value and cross-sectional rank;
+depth <= 4, at most 15 nodes; population 800, 30 generations, tournament 5, elitism 30, seed
+20261201. Fitness on HS300/CSI500 member cross-sections, signals 2016-01..2020-12: t of the
+monthly correlation between the formula's rank, residualised on the 21 R2 feature ranks, and the
+label rank; minus 0.05 per node. Everything the search evaluates is recorded (hall of fame).
+Validation (selection, still exploratory): from the 300 fittest, the 20 most fit with pairwise
+|corr| < 0.7 on training values; scored on 2021-01..2026-10 members; the 5 with the largest
+validation t of their training sign are frozen in `results/research/r16/formulas.json`, and the
+combined score is the mean of their sign-oriented ranks.
+
+Confirmation (registered now; run only after R13's universe exists and the formulas are frozen):
+on W1000 (R13), signals 2018-09..2026-10, Fama-MacBeth of the winsorised label on the combined
+score's rank plus the 21 R2 feature ranks. **Primary**: coefficient mean > 0, NW t >= 2.
+Secondary: a long-only book of the 200 highest combined scores against W1000 equal weight (R12
+simulator, 100M, both fully invested), NW t >= 2. If no formula survives validation's sign rule,
+R16 is FAIL without a confirmation run.
