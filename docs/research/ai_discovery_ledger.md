@@ -819,3 +819,12 @@ search; the survivor's validation t is selection-biased (it was chosen on valida
 Reading: names whose daily range is volatile AND whose trading volume is unstable earn less next
 month, beyond the 21 R2 features (which already include vol20/60/120, turnover dispersion and
 Amihud illiquidity). The W1000 confirmation is the only unbiased test.
+
+R13 implementation notes (2026-12-01, before the run): (1) "listed at least 365 days" is applied as
+"at least 240 sessions on record" because the Tencent/Eastmoney lake has no listing table; names
+listed before 2016 pass by 2017, and W1000 starts 2018-09. (2) Coverage of the wide lake: 3,915
+non-union names; Eastmoney has valuation history for all but ~100 living names; the 169 delisted
+non-union names came from BaoStock (4 ChiNext names failed when BaoStock refused logins and are
+missing); prices were pulled for the 2,383 names that were ever among the 1,600 largest non-index
+names by 250-day mean float cap at a month-end 2018-09..2026-10 (a superset of W1000, which keeps
+1,000 after its filters). Delisted names without float cap cannot enter W1000.

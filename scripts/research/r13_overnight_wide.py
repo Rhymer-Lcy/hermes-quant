@@ -68,8 +68,6 @@ def load_all() -> dict[str, pd.DataFrame]:
 
 
 def build_w1000(f, signals, hs, zz):
-    basic = pd.read_parquet(WIDE / "stock_basic.parquet")
-    ipo = pd.to_datetime(basic.set_index("code")["ipoDate"], errors="coerce")
     close = f["close"]
     nbars = close.notna().cumsum()
     # No historical ST flag in the wide lake: a main-board name whose daily moves stayed within
@@ -84,8 +82,7 @@ def build_w1000(f, signals, hs, zz):
     uni = {}
     for t in signals:
         ok = close.loc[t].notna() & (f["isST"].loc[t] != 1) & ~st_proxy.loc[t].fillna(False).astype(bool)
-        listed = pd.Series({c: (ipo.get(c, pd.NaT) <= t - pd.Timedelta(days=365)) if pd.notna(ipo.get(c, pd.NaT))
-                            else nbars.at[t, c] >= 240 for c in close.columns})
+        listed = nbars.loc[t] >= 240          # about one year of sessions on record
         idx_mem = hs(t) | zz(t)
         cand = fcap.loc[t][ok & listed & ~close.columns.isin(list(idx_mem))].dropna()
         uni[t] = list(cand.sort_values(ascending=False).index[:1000])
