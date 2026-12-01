@@ -755,3 +755,26 @@ moved value (0.10% inside R17b). `scripts/research/r17_multi_asset.py`.
 - **R17b**: each month hold the two ETFs with the highest 60-day return (an ETF with a non-positive
   return is replaced by the treasury ETF) against the six in equal weight. PASS: block-bootstrap
   (21-day blocks, 2,000 draws) P(Sharpe gap <= 0) < 0.05.
+
+### R17 result (run 2026-12-01 locally): R17a PASS as registered (read the caveat), R17b FAIL
+
+| 2018-02..2026-11, daily | CAGR | maxDD | Calmar | vol |
+|---|---:|---:|---:|---:|
+| E alone | +6.8% | -31.2% | 0.22 | 18.2% |
+| P0 50/50 E+C, stress | +7.7% | -22.2% | 0.34 | 13.9% |
+| **P1 inverse-vol 4 sleeves, stress, gold demeaned (primary)** | +4.4% | -4.3% | 1.04 | 3.3% |
+| P2 35/35/15/15, stress, gold demeaned | +6.0% | -16.5% | 0.36 | 10.2% |
+| P1, stress, gold as realised | +5.8% | -4.2% | 1.39 | 3.3% |
+| P2, stress, gold as realised | +8.0% | -15.4% | 0.52 | 10.2% |
+| P0 / P1 / P2 unstressed | +9.0% / +6.1% / +8.9% | -21.6% / -4.2% / -14.9% | 0.42 / 1.46 / 0.60 | |
+
+Caveat on the PASS: inverse volatility puts roughly 70% of P1 in the treasury ETF (its daily
+volatility is a tenth of the equity sleeve's), so P1 is a low-risk bond-led book, not a better
+version of P0: it gives up 3.3 points of CAGR for a drawdown 18 points shallower. Its return also
+rides China's 2018-2026 fall in yields, which was not demeaned. What the run does support is the
+narrower statement that a 15% gold and 15% treasury slice lowers the E+C drawdown even when
+gold's rally is removed (P2 -16.5% vs P0 -22.2%), at about 1.7 points of CAGR.
+
+R17b ETF rotation, 2013-10..2026-11: top-2 by 60-day return CAGR +7.2%, maxDD -57.2%, Sharpe 0.43;
+equal weight of the six +9.8%, -30.4%, 0.69. P(Sharpe gap <= 0) = 0.89: FAIL. The rotation's
+drawdown is the 2015 crash plus whipsaw; momentum among these six assets did not pay.
