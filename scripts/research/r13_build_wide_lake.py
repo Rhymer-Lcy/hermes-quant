@@ -156,10 +156,10 @@ def candidates(top: int = 1600):
 
 
 def _quiet_window() -> bool:
-    """True inside 18:40-20:40 Beijing, when the production paper jobs use BaoStock."""
+    """True inside 18:30-21:30 Beijing, when the production paper jobs (and their retries) use BaoStock."""
     now = pd.Timestamp.utcnow() + pd.Timedelta(hours=8)
     hm = now.hour * 60 + now.minute
-    return 18 * 60 + 40 <= hm <= 20 * 60 + 40
+    return 18 * 60 + 30 <= hm <= 21 * 60 + 30
 
 
 def pull_delisted(codes=None):
