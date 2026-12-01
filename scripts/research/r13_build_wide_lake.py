@@ -137,8 +137,10 @@ def candidates(top: int = 1600):
     for p in (WIDE / "daily").glob("*.parquet"):
         c = p.stem.replace("_", ".")
         if c not in fc:
-            v = pd.read_parquet(p, columns=["date", "fcap"]).drop_duplicates("date")
-            fc[c] = v.set_index("date")["fcap"]
+            v = pd.read_parquet(p)
+            if v.empty or "fcap" not in v:
+                continue
+            fc[c] = v.drop_duplicates("date").set_index("date")["fcap"].astype(float)
     panel = pd.DataFrame(fc).sort_index()
     m = panel.rolling(250, min_periods=120).mean()
     ends = ep.month_ends(panel.index, "2018-09-01")
@@ -237,10 +239,10 @@ def pull(k: int, n: int):
             except Exception as exc:  # noqa: BLE001
                 if attempt == 2:
                     err.append((c, str(exc)[:100]))
-                time.sleep(2 + 3 * attempt)
+                time.sleep(60)                      # a refusal (HTTP 501) clears after a pause
         if i % 200 == 0:
             print(f"  shard {k}: {i}/{len(todo)} errors {len(err)}", flush=True)
-        time.sleep(0.3)
+        time.sleep(0.6)
     print(f"shard {k} done, errors {len(err)}: {err[:5]}", flush=True)
 
 
