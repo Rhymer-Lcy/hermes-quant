@@ -1,61 +1,89 @@
-"""R13 data: pull forward-adjusted daily bars for every A-share (SH/SZ main, ChiNext, STAR) that
-traded at any month-end since 2015 and is NOT already in the HS300/CSI500-union lake, into a
-separate research lake `data/wide/daily/`. Also stores BaoStock's stock_basic table (listing and
-delisting dates) at `data/wide/stock_basic.parquet`. The production-layout lake is never written.
+"""R13 data: a separate research lake `data/wide/daily/` holding every SH/SZ A-share (main board,
+ChiNext, STAR; listed or delisted since 2015) that is NOT already in the HS300/CSI500-union lake.
+The production-layout lake is never written.
 
-    python scripts/research/r13_build_wide_lake.py codes      # build data/wide/codes.parquet
-    python scripts/research/r13_build_wide_lake.py pull K N   # pull shard K of N (resumable)
+Sources (public, no account, through AkShare): Tencent daily klines (forward-adjusted OHLC and
+volume) and Eastmoney's valuation history (raw close, free-float cap and shares, PE-TTM, PB, PCF,
+PS; starts 2018-01-02). BaoStock was the first choice, but on 2026-12-01 it served about 125
+rows/s per session (12-23 s per series, >14 h serially) and parallel anonymous sessions returned
+truncated series (round 1000/1500/2000-row results with failed logouts); Eastmoney's kline
+endpoint refused connections the same day. Derived: preclose = previous adjusted close; turnover
+% = volume / free-float shares; amount = volume x raw close (approximate). No historical ST flag is available; isST is
+left NaN and the study proxies it (see r13_overnight_wide.py).
+
+    python scripts/research/r13_build_wide_lake.py codes
+    python scripts/research/r13_build_wide_lake.py pull K N      # shard K of N, resumable
+    python scripts/research/r13_build_wide_lake.py compare       # vendor check on union names
 """
 from __future__ import annotations
 
 import sys
 import time
 
-import baostock as bs
+import akshare as ak
+import numpy as np
 import pandas as pd
 
-from hermes.data.ingest import _daily_bars_reloginning
-from hermes.data.sources import baostock_source as bss
 from hermes.paths import DATA_DIR, PARQUET_DIR, REPO_ROOT
 
 assert "hermes-research" in str(REPO_ROOT)
 WIDE = DATA_DIR / "wide"
-START, END = "2015-01-01", "2026-11-30"
+START, END = "20160101", "20261130"
 
 
-def is_equity(code: str) -> bool:
-    num = code.split(".")[-1]
-    if code.startswith("sh."):
-        return num.startswith(("600", "601", "603", "605", "688", "689"))
-    return num.startswith(("000", "001", "002", "003", "300", "301"))
+def is_equity(num: str) -> bool:
+    return num.startswith(("600", "601", "603", "605", "688", "689", "000", "001", "002", "003", "300", "301"))
+
+
+def bs_code(num: str) -> str:
+    return ("sh." if num.startswith("6") else "sz.") + num
 
 
 def build_codes():
     WIDE.mkdir(parents=True, exist_ok=True)
-    days = pd.date_range("2015-01-01", END, freq="ME")
-    seen = set()
-    with bss.session():
-        for d in days:
-            # walk back to a trading day
-            for k in range(8):
-                day = (d - pd.Timedelta(days=k)).strftime("%Y-%m-%d")
-                rs = bs.query_all_stock(day=day)
-                rows = []
-                while rs.error_code == "0" and rs.next():
-                    rows.append(rs.get_row_data())
-                if rows:
-                    seen.update(r[0] for r in rows if is_equity(r[0]))
-                    break
-        rs = bs.query_stock_basic()
-        basic = []
-        while rs.error_code == "0" and rs.next():
-            basic.append(rs.get_row_data())
-        basic = pd.DataFrame(basic, columns=rs.fields)
-    basic.to_parquet(WIDE / "stock_basic.parquet", index=False)
+    cur = ak.stock_info_a_code_name()
+    nums = set(cur.iloc[:, 0].astype(str).str.zfill(6))
+    sh = ak.stock_info_sh_delist(symbol="全部")
+    sz = ak.stock_info_sz_delist(symbol="终止上市公司")
+    dl = pd.concat([sh.iloc[:, [0, 3]].set_axis(["num", "out"], axis=1),
+                    sz.iloc[:, [0, 3]].set_axis(["num", "out"], axis=1)])
+    dl["num"] = dl["num"].astype(str).str.zfill(6)
+    dl["out"] = pd.to_datetime(dl["out"], errors="coerce")
+    dl = dl[dl["out"].isna() | (dl["out"] >= pd.Timestamp("2015-01-01"))]
+    nums |= set(dl["num"])
+    nums = {n for n in nums if is_equity(n)}
     have = {p.stem.replace("_", ".") for p in (PARQUET_DIR / "daily").glob("*.parquet")}
-    codes = sorted(seen - have)
+    codes = sorted(bs_code(n) for n in nums if bs_code(n) not in have)
     pd.DataFrame({"code": codes}).to_parquet(WIDE / "codes.parquet", index=False)
-    print(f"traded equities {len(seen)}, already in lake {len(seen & have)}, to pull {len(codes)}")
+    dl.to_parquet(WIDE / "delisted.parquet", index=False)
+    print(f"equities {len(nums)} (delisted since 2015: {len(set(dl['num']) & nums)}), "
+          f"in union lake {len(nums) - len(codes)}, to pull {len(codes)}")
+
+
+def fetch(code: str) -> pd.DataFrame:
+    num = code.split(".")[1]
+    h = ak.stock_zh_a_hist_tx(symbol=code.replace(".", ""), start_date=START, end_date=END, adjust="qfq")
+    if h is None or h.empty:
+        return pd.DataFrame()
+    h = h[["date", "open", "close", "high", "low", "amount"]].rename(columns={"amount": "lots"})
+    h["date"] = pd.to_datetime(h["date"])
+    lots = h.pop("lots").astype(float)
+    h["volume"] = lots if num.startswith(("688", "689")) else lots * 100   # Tencent: STAR in shares
+    h["preclose"] = h["close"].shift(1)
+    h["pctChg"] = (h["close"] / h["preclose"] - 1) * 100
+    try:
+        v = ak.stock_value_em(symbol=num)
+        v = v.iloc[:, [0, 1, 4, 6, 7, 9, 11, 12]]
+        v.columns = ["date", "raw_close", "fcap", "fshares", "peTTM", "pbMRQ", "pcfNcfTTM", "psTTM"]
+        v["date"] = pd.to_datetime(v["date"])
+        h = h.merge(v, on="date", how="left")
+    except Exception:  # noqa: BLE001 -- no valuation history: keep prices, the rest NaN
+        for c in ("raw_close", "fcap", "fshares", "peTTM", "pbMRQ", "pcfNcfTTM", "psTTM"):
+            h[c] = np.nan
+    h["turn"] = h["volume"] / h["fshares"] * 100
+    h["amount"] = h["volume"] * h["raw_close"]
+    h["code"], h["isST"], h["source"] = code, np.nan, "tencent+eastmoney"
+    return h[h["date"] <= pd.Timestamp("2026-11-30")]
 
 
 def pull(k: int, n: int):
@@ -65,22 +93,41 @@ def pull(k: int, n: int):
     todo = [c for c in codes if not (out / f"{c.replace('.', '_')}.parquet").exists()]
     print(f"shard {k}/{n}: {len(codes)} codes, {len(todo)} to pull", flush=True)
     err = []
-    with bss.session():
-        for i, c in enumerate(todo, 1):
+    for i, c in enumerate(todo, 1):
+        for attempt in range(3):
             try:
-                df = _daily_bars_reloginning(c, START, END)
-                (df if not df.empty else pd.DataFrame({"date": [], "code": []})).to_parquet(
-                    out / f"{c.replace('.', '_')}.parquet", index=False)
+                df = fetch(c)
+                df.to_parquet(out / f"{c.replace('.', '_')}.parquet", index=False)
+                break
             except Exception as exc:  # noqa: BLE001
-                err.append((c, str(exc)[:120]))
-            if i % 100 == 0:
-                print(f"  shard {k}: {i}/{len(todo)} errors {len(err)}", flush=True)
-            time.sleep(0.15)
+                if attempt == 2:
+                    err.append((c, str(exc)[:100]))
+                time.sleep(2 + 3 * attempt)
+        if i % 200 == 0:
+            print(f"  shard {k}: {i}/{len(todo)} errors {len(err)}", flush=True)
+        time.sleep(0.3)
     print(f"shard {k} done, errors {len(err)}: {err[:5]}", flush=True)
 
 
+def compare():
+    """Eastmoney vs the BaoStock union lake on overlapping names: returns, turnover, PE, cap."""
+    files = sorted((PARQUET_DIR / "daily").glob("*.parquet"))[::150][:10]
+    for p in files:
+        b = pd.read_parquet(p).set_index("date")
+        code = str(b["code"].iloc[0])
+        e = fetch(code).set_index("date")
+        j = b.join(e, rsuffix="_em", how="inner")
+        j = j[j.index >= pd.Timestamp("2018-01-02")]
+        rb, re_ = j["close"].pct_change(), j["close_em"].pct_change()
+        on_b = j["open"] / j["close"].shift() - 1
+        on_e = j["open_em"] / j["close_em"].shift() - 1
+        fc_b = j["amount"] / (j["turn"] / 100)
+        print(f"{code}: rows {len(j)} ret corr {rb.corr(re_):.4f} max|dret| {(rb - re_).abs().max():.4f} share|dret|>1e-3 {((rb - re_).abs() > 1e-3).mean():.4f} "
+              f"overnight corr {on_b.corr(on_e):.4f} turn ratio med {(j['turn_em'] / j['turn']).median():.3f} "
+              f"pe ratio med {(j['peTTM_em'] / j['peTTM']).median():.3f} "
+              f"fcap ratio med {(j['fcap'] / fc_b).median():.3f}")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "codes":
-        build_codes()
-    else:
-        pull(int(sys.argv[2]), int(sys.argv[3]))
+    {"codes": lambda: build_codes(), "compare": lambda: compare(),
+     "pull": lambda: pull(int(sys.argv[2]), int(sys.argv[3]))}[sys.argv[1]]()
