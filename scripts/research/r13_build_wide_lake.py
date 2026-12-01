@@ -12,7 +12,9 @@ endpoint refused connections the same day. Derived: preclose = previous adjusted
 left NaN and the study proxies it (see r13_overnight_wide.py).
 
     python scripts/research/r13_build_wide_lake.py codes
-    python scripts/research/r13_build_wide_lake.py pull K N      # shard K of N, resumable
+    python scripts/research/r13_build_wide_lake.py valuation     # valuation history only (cached)
+    python scripts/research/r13_build_wide_lake.py candidates    # possible W1000 names
+    python scripts/research/r13_build_wide_lake.py pull K N      # prices, shard K of N, resumable
     python scripts/research/r13_build_wide_lake.py compare       # vendor check on union names
 """
 from __future__ import annotations
@@ -87,6 +89,69 @@ def tencent_qfq(code: str) -> pd.DataFrame:
     return h.sort_values("date").reset_index(drop=True)
 
 
+def valuation(code: str) -> pd.DataFrame:
+    """Eastmoney valuation history, cached under data/wide/valuation/."""
+    p = WIDE / "valuation" / f"{code.replace('.', '_')}.parquet"
+    if p.exists():
+        return pd.read_parquet(p)
+    v = ak.stock_value_em(symbol=code.split(".")[1])
+    v = v.iloc[:, [0, 1, 4, 6, 7, 9, 11, 12]]
+    v.columns = ["date", "raw_close", "fcap", "fshares", "peTTM", "pbMRQ", "pcfNcfTTM", "psTTM"]
+    v["date"] = pd.to_datetime(v["date"])
+    p.parent.mkdir(parents=True, exist_ok=True)
+    v.to_parquet(p, index=False)
+    return v
+
+
+def pull_valuation():
+    codes = pd.read_parquet(WIDE / "codes.parquet")["code"].tolist()
+    have = {p.stem.replace("_", ".") for p in (WIDE / "daily").glob("*.parquet")}
+    err = []
+    for i, c in enumerate([c for c in codes if c not in have], 1):
+        try:
+            valuation(c)
+        except Exception as exc:  # noqa: BLE001
+            err.append((c, str(exc)[:80]))
+        if i % 500 == 0:
+            print(f"  valuation {i}, errors {len(err)}", flush=True)
+        time.sleep(0.2)
+    print(f"valuation done, errors {len(err)}: {err[:5]}", flush=True)
+
+
+def candidates(top: int = 1600):
+    """Codes that could ever enter W1000: at any month-end 2018-09..2026-10, within the `top`
+    largest non-HS300/CSI500 names by 250-day mean free-float cap. A superset of W1000 because
+    W1000 additionally filters ST, listing age and a bar on the day, then keeps 1000. Union-lake
+    names are already on disk and need no pull."""
+    from hermes.data.lake import load_close_panel
+    from hermes.research.factors import library as fl
+    from hermes.research.ml import eq_panel as ep
+    hs, zz, union = ep.membership()
+    amt = load_close_panel(codes=union, field="amount")
+    trn = load_close_panel(codes=union, field="turn").reindex(amt.index)
+    fc = {c: s for c, s in fl.float_cap(amt, trn).items()}
+    for p in (WIDE / "valuation").glob("*.parquet"):
+        v = pd.read_parquet(p, columns=["date", "fcap"]).drop_duplicates("date")
+        fc[p.stem.replace("_", ".")] = v.set_index("date")["fcap"]
+    for p in (WIDE / "daily").glob("*.parquet"):
+        c = p.stem.replace("_", ".")
+        if c not in fc:
+            v = pd.read_parquet(p, columns=["date", "fcap"]).drop_duplicates("date")
+            fc[c] = v.set_index("date")["fcap"]
+    panel = pd.DataFrame(fc).sort_index()
+    m = panel.rolling(250, min_periods=120).mean()
+    ends = ep.month_ends(panel.index, "2018-09-01")
+    ends = ends[ends <= pd.Timestamp("2026-10-31")]
+    keep = set()
+    for t in ends:
+        row = m.loc[t].drop(labels=list(hs(t) | zz(t)), errors="ignore").dropna()
+        keep |= set(row.sort_values(ascending=False).index[:top])
+    todo = pd.read_parquet(WIDE / "codes.parquet")["code"]
+    cand = sorted(set(todo) & keep)
+    pd.DataFrame({"code": cand}).to_parquet(WIDE / "candidates.parquet", index=False)
+    print(f"candidates among wide codes: {len(cand)} of {len(todo)}; ever-top-{top} names {len(keep)}")
+
+
 def fetch(code: str) -> pd.DataFrame:
     num = code.split(".")[1]
     h = tencent_qfq(code)
@@ -98,11 +163,7 @@ def fetch(code: str) -> pd.DataFrame:
     h["preclose"] = h["close"].shift(1)
     h["pctChg"] = (h["close"] / h["preclose"] - 1) * 100
     try:
-        v = ak.stock_value_em(symbol=num)
-        v = v.iloc[:, [0, 1, 4, 6, 7, 9, 11, 12]]
-        v.columns = ["date", "raw_close", "fcap", "fshares", "peTTM", "pbMRQ", "pcfNcfTTM", "psTTM"]
-        v["date"] = pd.to_datetime(v["date"])
-        h = h.merge(v, on="date", how="left")
+        h = h.merge(valuation(code), on="date", how="left")
     except Exception:  # noqa: BLE001 -- no valuation history: keep prices, the rest NaN
         for c in ("raw_close", "fcap", "fshares", "peTTM", "pbMRQ", "pcfNcfTTM", "psTTM"):
             h[c] = np.nan
@@ -115,7 +176,8 @@ def fetch(code: str) -> pd.DataFrame:
 def pull(k: int, n: int):
     out = WIDE / "daily"
     out.mkdir(parents=True, exist_ok=True)
-    codes = pd.read_parquet(WIDE / "codes.parquet")["code"].tolist()[k::n]
+    src = WIDE / ("candidates.parquet" if (WIDE / "candidates.parquet").exists() else "codes.parquet")
+    codes = pd.read_parquet(src)["code"].tolist()[k::n]
     todo = [c for c in codes if not (out / f"{c.replace('.', '_')}.parquet").exists()]
     print(f"shard {k}/{n}: {len(codes)} codes, {len(todo)} to pull", flush=True)
     err = []
@@ -156,4 +218,5 @@ def compare():
 
 if __name__ == "__main__":
     {"codes": lambda: build_codes(), "compare": lambda: compare(),
+     "valuation": lambda: pull_valuation(), "candidates": lambda: candidates(),
      "pull": lambda: pull(int(sys.argv[2]), int(sys.argv[3]))}[sys.argv[1]]()
