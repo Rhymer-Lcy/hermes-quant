@@ -162,7 +162,7 @@ def _quiet_window() -> bool:
     return 18 * 60 + 40 <= hm <= 20 * 60 + 40
 
 
-def pull_delisted():
+def pull_delisted(codes=None):
     """Delisted names have no Eastmoney valuation history, so they come from BaoStock (one serial
     session, 60 s socket timeout), with free-float cap = amount / turnover. Pauses while the
     production jobs run."""
@@ -171,12 +171,13 @@ def pull_delisted():
     from hermes.data.ingest import _daily_bars_reloginning
     from hermes.data.sources import baostock_source as bss
     socket.setdefaulttimeout(60)
-    dl = pd.read_parquet(WIDE / "delisted.parquet")
-    have_union = {p.stem.replace("_", ".") for p in (PARQUET_DIR / "daily").glob("*.parquet")}
-    codes = sorted({bs_code(n) for n in dl["num"] if is_equity(n)} - have_union)
+    if codes is None:
+        dl = pd.read_parquet(WIDE / "delisted.parquet")
+        have_union = {p.stem.replace("_", ".") for p in (PARQUET_DIR / "daily").glob("*.parquet")}
+        codes = sorted({bs_code(n) for n in dl["num"] if is_equity(n)} - have_union)
     out = WIDE / "daily"
     todo = [c for c in codes if not (out / f"{c.replace('.', '_')}.parquet").exists()]
-    print(f"delisted: {len(codes)} codes, {len(todo)} to pull", flush=True)
+    print(f"baostock: {len(codes)} codes, {len(todo)} to pull", flush=True)
     err = []
     i = 0
     while i < len(todo):
@@ -186,6 +187,9 @@ def pull_delisted():
         with bss.session():
             while i < len(todo) and not _quiet_window():
                 c = todo[i]
+                if (out / f"{c.replace('.', '_')}.parquet").exists():   # taken by the other puller
+                    i += 1
+                    continue
                 try:
                     df = _daily_bars_reloginning(c, "2016-01-01", "2026-11-30")
                     if not df.empty:
@@ -239,7 +243,7 @@ def pull(k: int, n: int):
             except Exception as exc:  # noqa: BLE001
                 if attempt == 2:
                     err.append((c, str(exc)[:100]))
-                time.sleep(60)                      # a refusal (HTTP 501) clears after a pause
+                time.sleep(600)                     # a refusal (HTTP 501) clears after a long pause
         if i % 200 == 0:
             print(f"  shard {k}: {i}/{len(todo)} errors {len(err)}", flush=True)
         time.sleep(0.6)
@@ -269,4 +273,5 @@ if __name__ == "__main__":
     {"codes": lambda: build_codes(), "compare": lambda: compare(),
      "valuation": lambda: pull_valuation(), "candidates": lambda: candidates(),
      "delisted": lambda: pull_delisted(),
+     "bscand": lambda: pull_delisted(pd.read_parquet(WIDE / "candidates.parquet")["code"].tolist()[::-1]),
      "pull": lambda: pull(int(sys.argv[2]), int(sys.argv[3]))}[sys.argv[1]]()
