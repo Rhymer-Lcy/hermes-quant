@@ -828,3 +828,17 @@ non-union names came from BaoStock (4 ChiNext names failed when BaoStock refused
 missing); prices were pulled for the 2,383 names that were ever among the 1,600 largest non-index
 names by 250-day mean float cap at a month-end 2018-09..2026-10 (a superset of W1000, which keeps
 1,000 after its filters). Delisted names without float cap cannot enter W1000.
+
+R13 lake audit (2026-12-02, before the run): every one of the 2,640 wide files is readable and
+date-monotonic, and all 2,383 candidates are present (4 Tencent failures re-pulled from BaoStock).
+BaoStock defects found and repaired: 23 of 1,081 BaoStock series had lost their later 500-row
+pages (row counts 500..2500, ending years early while Eastmoney valuation ran to 2026-11), and one
+(sz.300910) held 500 rows of its neighbour sz.300911. All 24 were quarantined (data/wide/quarantine)
+and re-pulled through a guard that rejects foreign-code rows and round-count early endings
+(commit 2b4938f; tested on 6 known cases); every re-pulled series contains the old rows unchanged.
+Tencent series miss only suspension days (median 0.08% of sessions). The same round-count check
+on the union lake (a copy of production's) flags 5 files, identical in production: sh.600141
+(CSI500 member to 2025-12, prices end 2021-03-03), sh.600392 (member to 2025-12, prices end
+2017-01-18) and sh.600151 (member to 2019-11, prices end 2019-02-12) are truncated; sh.600687 and
+sz.000748 end where their membership does. The union lake is left as it is (frozen studies read
+it); those three names are absent from every month after their truncation date in R13 as in R1-R12.
