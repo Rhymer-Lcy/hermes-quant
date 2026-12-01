@@ -797,3 +797,25 @@ Redemption-aware book CAGR +10.3%, maxDD -25.6%; frozen book +10.5%, -26.1%. Pai
 years positive. The trigger-zone names the double-low score picks carry near-zero premium, so a
 redemption announcement costs them little; excluding them only swaps in other names. The frozen
 CB line needs no redemption filter.
+
+### R16 search and validation (run 2026-12-01 on 199; exploratory stage)
+
+17,421 distinct formulas evaluated over 30 generations (the first launch, a 48-process pool without
+BLAS thread limits, oversubscribed the shared server and was killed after generation 0; the
+relaunch with one thread per process and 32 workers is the run reported). The best training
+fitness rose from t -5.05 in generation 0 to t -8.67, and the population converged on one family:
+volatility of liquidity (rolling dispersion of log amount, of the high/low range and of turnover),
+entering negatively. Consequence for the registered selection: among the 300 fittest formulas only
+TWO had pairwise |corr| < 0.7, so the "top 20" list has two members, and only one kept its sign in
+validation, so the frozen combined score is a single formula (the registration asked for five):
+
+| formula | train t (2016-2020) | validation t (2021-2026) |
+|---|---:|---:|
+| mul(ts_mean(turn,60), sub(ts_std(delta(lamt,10),60), bp)) | -8.67 | +1.27 (sign flipped) |
+| **mul(add(ts_std(hl,5), ts_std(hl,60)), ts_max(ts_std(lamt,60),10))** | -6.70 | -3.60 |
+
+The strongest training formula reversing out of sample is the expected face of a 17,000-formula
+search; the survivor's validation t is selection-biased (it was chosen on validation among two).
+Reading: names whose daily range is volatile AND whose trading volume is unstable earn less next
+month, beyond the 21 R2 features (which already include vol20/60/120, turnover dispersion and
+Amihud illiquidity). The W1000 confirmation is the only unbiased test.
