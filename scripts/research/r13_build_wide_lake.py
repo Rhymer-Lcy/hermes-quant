@@ -162,6 +162,39 @@ def _quiet_window() -> bool:
     return 18 * 60 + 30 <= hm <= 21 * 60 + 30
 
 
+def bs_defect(df: pd.DataFrame, code: str, out_date=None) -> str | None:
+    """BaoStock pages results in 500 rows and can silently lose the later pages or return another
+    code's rows (seen 2026-12-02: 23 of 1,081 files ended on a 500-row boundary, one held 500 rows
+    of the neighbouring code). A series is rejected when it carries a foreign code, or when its
+    length is a multiple of 500 and it ends before both the pull end and the delisting date."""
+    if df.empty:
+        return None
+    if (df["code"] != code).any():
+        return "foreign rows"
+    last = pd.to_datetime(df["date"]).max()
+    end = pd.Timestamp("2026-11-24")
+    if out_date is not None:
+        end = min(end, out_date - pd.Timedelta(days=10))
+    if len(df) % 500 == 0 and last < end:
+        return f"{len(df)} rows ending {last.date()}"
+    return None
+
+
+def _guarded_bars(code: str, fetcher, tries: int = 3) -> pd.DataFrame:
+    dl = pd.read_parquet(WIDE / "delisted.parquet")
+    out = dl.loc[dl["num"].astype(str) == code.split(".")[1], "out"]
+    out_date = pd.Timestamp(out.iloc[0]) if len(out) else None
+    why = None
+    for _ in range(tries):
+        df = fetcher(code, "2016-01-01", "2026-11-30")
+        why = bs_defect(df, code, out_date)
+        if why is None:
+            return df
+        print(f"  {code}: rejected ({why}), retrying", flush=True)
+        time.sleep(30)
+    raise RuntimeError(f"{code}: baostock series rejected {tries} times ({why})")
+
+
 def pull_delisted(codes=None):
     """Delisted names have no Eastmoney valuation history, so they come from BaoStock (one serial
     session, 60 s socket timeout), with free-float cap = amount / turnover. Pauses while the
@@ -191,7 +224,7 @@ def pull_delisted(codes=None):
                     i += 1
                     continue
                 try:
-                    df = _daily_bars_reloginning(c, "2016-01-01", "2026-11-30")
+                    df = _guarded_bars(c, _daily_bars_reloginning)
                     if not df.empty:
                         df["fcap"] = df["amount"] / (df["turn"].where(df["turn"] > 0) / 100)
                         df["source"] = "baostock"
