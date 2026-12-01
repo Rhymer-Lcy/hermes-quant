@@ -616,3 +616,19 @@ Capital-feasibility frontier: no construction tested converts the signal into si
 value at any capital from 10k to 100M. Against the cap-weighted replica at 100M, the sparse books
 track at 2.9-5.6% TE (S100 2.9%, S50 4.0%, S20 5.6%), the cost of sparsity with or without the
 signal.
+
+### R15 registration (2026-12-01, before any run): the stock leads its convertible bond
+
+Mechanism: stocks trade T+1 and are watched more; CBs trade T+0 and are thinner, so news reaching
+the stock (parity) may reach the CB late. No earlier study here looked at daily CB/parity
+dynamics. Data: the CB lake (daily OHLC, conversion value), 2018-01..2026-11.
+At the close of t: lag = beta x parity return - CB return, beta = 60-day rolling slope of CB on
+parity returns through t-1, clipped to [0, 1.5]; parity moves beyond 20.5% (conversion-price
+resets) dropped. Eligible: close 80-200, traded on t and t+1, conversion premium known, at least
+20 days listed, at least 60 eligible names that day. Book: the 20 largest lags, bought at the
+open of t+1, sold at the close of t+1. Costs 10 bp per day (5 bp per side, the CB paper line's
+figure). Benchmark: equal weight of all eligible CBs, same window.
+- Primary: mean daily (book - benchmark - 10 bp) > 0 with Newey-West t (5 lags) >= 2, and
+  positive in both halves (2018-2021, 2022-2026-11).
+- Descriptive: absolute net intraday return, lag deciles, yearly means.
+`scripts/research/r15_cb_parity_leadlag.py`.
