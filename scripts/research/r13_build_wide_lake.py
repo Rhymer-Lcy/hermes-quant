@@ -15,6 +15,7 @@ left NaN and the study proxies it (see r13_overnight_wide.py).
     python scripts/research/r13_build_wide_lake.py valuation     # valuation history only (cached)
     python scripts/research/r13_build_wide_lake.py candidates    # possible W1000 names
     python scripts/research/r13_build_wide_lake.py pull K N      # prices, shard K of N, resumable
+    python scripts/research/r13_build_wide_lake.py delisted      # delisted names from BaoStock
     python scripts/research/r13_build_wide_lake.py compare       # vendor check on union names
 """
 from __future__ import annotations
@@ -152,6 +153,52 @@ def candidates(top: int = 1600):
     print(f"candidates among wide codes: {len(cand)} of {len(todo)}; ever-top-{top} names {len(keep)}")
 
 
+def _quiet_window() -> bool:
+    """True inside 18:40-20:40 Beijing, when the production paper jobs use BaoStock."""
+    now = pd.Timestamp.utcnow() + pd.Timedelta(hours=8)
+    hm = now.hour * 60 + now.minute
+    return 18 * 60 + 40 <= hm <= 20 * 60 + 40
+
+
+def pull_delisted():
+    """Delisted names have no Eastmoney valuation history, so they come from BaoStock (one serial
+    session, 60 s socket timeout), with free-float cap = amount / turnover. Pauses while the
+    production jobs run."""
+    import socket
+
+    from hermes.data.ingest import _daily_bars_reloginning
+    from hermes.data.sources import baostock_source as bss
+    socket.setdefaulttimeout(60)
+    dl = pd.read_parquet(WIDE / "delisted.parquet")
+    have_union = {p.stem.replace("_", ".") for p in (PARQUET_DIR / "daily").glob("*.parquet")}
+    codes = sorted({bs_code(n) for n in dl["num"] if is_equity(n)} - have_union)
+    out = WIDE / "daily"
+    todo = [c for c in codes if not (out / f"{c.replace('.', '_')}.parquet").exists()]
+    print(f"delisted: {len(codes)} codes, {len(todo)} to pull", flush=True)
+    err = []
+    i = 0
+    while i < len(todo):
+        if _quiet_window():
+            time.sleep(60)
+            continue
+        with bss.session():
+            while i < len(todo) and not _quiet_window():
+                c = todo[i]
+                try:
+                    df = _daily_bars_reloginning(c, "2016-01-01", "2026-11-30")
+                    if not df.empty:
+                        df["fcap"] = df["amount"] / (df["turn"].where(df["turn"] > 0) / 100)
+                        df["source"] = "baostock"
+                    df.to_parquet(out / f"{c.replace('.', '_')}.parquet", index=False)
+                except Exception as exc:  # noqa: BLE001
+                    err.append((c, str(exc)[:80]))
+                i += 1
+                if i % 25 == 0:
+                    print(f"  delisted {i}/{len(todo)} errors {len(err)}", flush=True)
+                time.sleep(0.3)
+    print(f"delisted done, errors {len(err)}: {err[:5]}", flush=True)
+
+
 def fetch(code: str) -> pd.DataFrame:
     num = code.split(".")[1]
     h = tencent_qfq(code)
@@ -219,4 +266,5 @@ def compare():
 if __name__ == "__main__":
     {"codes": lambda: build_codes(), "compare": lambda: compare(),
      "valuation": lambda: pull_valuation(), "candidates": lambda: candidates(),
+     "delisted": lambda: pull_delisted(),
      "pull": lambda: pull(int(sys.argv[2]), int(sys.argv[3]))}[sys.argv[1]]()
