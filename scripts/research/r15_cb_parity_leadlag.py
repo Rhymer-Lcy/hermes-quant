@@ -48,7 +48,7 @@ def main():
     beta = beta.clip(0.0, 1.5)
     lag = beta * rpar - rcb
     age = close.notna().cumsum()
-    elig = (close.between(80, 200) & (vol > 0) & cprem.notna() & (age >= 20) & lag.notna())
+    elig = ((close >= 80) & (close <= 200) & (vol > 0) & cprem.notna() & (age >= 20) & lag.notna())
     o2c = close / opn - 1
     nxt_o2c = o2c.shift(-1).where(opn.shift(-1).notna() & (vol.shift(-1) > 0))
     days, top_r, ew_r, ns, dec = [], [], [], [], []

@@ -632,3 +632,15 @@ figure). Benchmark: equal weight of all eligible CBs, same window.
   positive in both halves (2018-2021, 2022-2026-11).
 - Descriptive: absolute net intraday return, lag deciles, yearly means.
 `scripts/research/r15_cb_parity_leadlag.py`.
+
+### R15 result (run 2026-12-01 locally): FAIL
+
+2,047 days, median 323 eligible CBs. Book minus equal weight, open to close of t+1: gross -2.6 bp
+per day, net of 10 bp -12.6 bp (NW t -7.3); 2018-2021 -14.4 bp, 2022-2026 -11.2 bp; every year
+negative. Absolute net -13.2 bp per day (-29% a year). Lag deciles (excess, bp, lowest lag first):
+-12.1, -0.1, +2.0, +2.4, +2.0, +1.7, +1.9, +2.4, +0.7, -0.7. The largest-lag CBs do not catch up
+inside the next session; any catch-up must happen in the opening gap, which a buyer at the open
+cannot collect. The other tail is the one with a pattern: CBs that ran ahead of their parity
+lose 12 bp over the next session (descriptive, not registered; too small to trade at 10 bp per
+day, at most an entry-timing hint for the CB line). Closed. (A pandas call was fixed before the
+first complete run; no result had been produced.)
