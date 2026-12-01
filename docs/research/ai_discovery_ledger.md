@@ -517,3 +517,36 @@ and leaves the plain answer: daily price features carry little timing informatio
 3. **R11: reversed overnight/intraday effect** (overnight gains predict higher, intraday gains
    lower returns; residual t 3.8) -- seen, not predicted; needs new data to confirm.
 4. **R9 industry rotation, R10 offline RL: no edge.**
+
+## Cycle 3 (registered from 2026-12-01)
+
+### R12 registration (2026-12-01, before any run): implementable avoid enhancement on HS300
+
+Question: can the R7 avoid signal (R2 model M4, HS300 worst 20% by prediction) be held in a book
+that a real account can buy, and what does it keep at each capital? Same OOS months as R7
+(signals 2019-02..2026-10), so this is an implementation study of an already-tested signal, not
+independent confirmation; R7b and a forward shadow are the independent evidence.
+
+Simulator (`scripts/research/r12_avoid_implementation.py`): signal at month-end, fill at the next
+close; lots of 100 shares sized on an estimated RAW price (forward-adjusted close times the
+10-day median of VWAP/typical-price, since VWAP from amount/volume is unadjusted); commission
+2.5 bp with a 5 CNY minimum per order; transfer 0.1 bp; stamp tax 10 bp before 2023-08-28 and
+5 bp after; slippage 5 bp; limit-up blocks buys and limit-down blocks sells; an order on a
+continuing holding is skipped when it changes less than 20% of the target; ended series are
+force-sold at the last price. Valued on forward-adjusted closes (dividends reinvested).
+
+Constructions, each with and without the M4 exclusion: EW (equal weight of all members), CW
+(free-float cap weight, 20-day mean of amount/turn), S20/S30/S50/S100 (sector-stratified sparse:
+CSRC sectors, manufacturing split by two-digit code; slots by largest remainder of N times the
+sector's cap weight; the largest non-excluded names in each sector, cap-weighted inside the
+sector, sector weights as in the index). Capitals 10k, 30k, 50k, 100k, 500k, 1M, 5M, 20M, 100M.
+Sector codes are the 2026-07 CSRC snapshot (not point in time; stated limitation).
+
+- Primary: S50 at 1M, paired monthly excess (avoid minus plain): mean > 0 and Newey-West t >= 2.
+- Secondary (Holm over four): S20 at 100k, S30 at 500k, S100 at 5M, CW at 100M.
+- Incremental value: EW at 100M; regress the M4 book's monthly excess over EW on the excess of a
+  composite simple-rule exclusion (mean rank of high vol20, high turn20, high maxret20, high r20,
+  low EP; worst 20% dropped). PASS if the intercept has NW t >= 2.
+- Descriptive: each simple rule alone; the avoid set's month-to-month overlap; the plain books'
+  weight inside the avoid set (how much the exclusion can bind); all books against CW at 100M as
+  the replica benchmark; the capital frontier table.
