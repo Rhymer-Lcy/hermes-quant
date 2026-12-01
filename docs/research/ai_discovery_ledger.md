@@ -789,3 +789,11 @@ redemption, after which holders must convert or sell and the stock often faces c
 selling. Rule: such names are made ineligible at each month-end; everything else frozen (20
 names, 5 bp per side, CB lake 2018-01..2026-11). `scripts/research/r18_cb_redemption_aware.py`.
 PASS: paired monthly excess over the frozen book > 0 with NW t >= 2.
+
+### R18 result (run 2026-12-01 locally): FAIL
+
+Redemption-aware book CAGR +10.3%, maxDD -25.6%; frozen book +10.5%, -26.1%. Paired excess
+-0.18%/yr, TE 3.3%, NW t -0.16; yearly excess between -4.8% (2020) and +3.1% (2022), five of nine
+years positive. The trigger-zone names the double-low score picks carry near-zero premium, so a
+redemption announcement costs them little; excluding them only swaps in other names. The frozen
+CB line needs no redemption filter.
