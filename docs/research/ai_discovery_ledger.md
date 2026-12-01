@@ -273,3 +273,247 @@ Not pursued, with reasons: RL / contextual allocation (2 sleeves x 106 months is
 fit a policy without overfitting); symbolic-regression or GP alpha mining (it would mine the same
 short-side structure R2 found, now with a large multiple-testing burden); Qlib / RD-Agent (they
 automate the R2 pipeline on the same data and would face the same long-only ceiling).
+
+# Cycle 2 (2026-12-01 onward)
+
+## R7. Where an avoid-signal pays: exclusion overlay on a broad book (registered 2026-12-01)
+
+Mechanism question from R2: the learned signal's information sits in the worst deciles, which a
+10-name long-only book never holds. A broad book that simply drops the predicted-worst names is
+where such a signal should earn, and its excess over the broad baseline has a far smaller
+tracking error, so it is far better powered.
+
+- Universe and dates: HS300 members as of each month end, OOS signals 2019-02-28..2026-10-30
+  (R2's out-of-sample predictions, unchanged). Production engine, monthly, default costs,
+  100,000,000 CNY so integer lots do not distort a ~240-name book (a research measure of signal
+  value, not a retail book).
+- Baseline B: equal weight across all members. Overlay O4: equal weight across members excluding
+  the worst 20% by R2's M4 (top 240 of ~300). Secondary O8: the same exclusion by a new downside
+  classifier M8 (LightGBM, binary target = next-period return in the month's worst quintile of the
+  HS300 + CSI500 training cross-section; R2's features, walk-forward and purge).
+- **Primary: O4 vs B.** Pass: monthly excess one-sided Newey-West t >= 2.0 (lag 3), net excess
+  total > 0, positive excess in >= 5 of 8 calendar years. Holm over O4, O8.
+- Descriptive only (no verdict): top-N curves for M0 and M4 at N = 10, 30, 50, 100 (the breadth
+  explanation for R2), and how often a veto of M8's worst quintile would bind on the deployed
+  top-10.
+
+## R9. Shenwan level-1 industry rotation (registered 2026-12-01)
+
+New information for Hermes: allocation across industries instead of stocks. Long-only and
+implementable with industry ETFs, so it does not need the short side R2 found.
+
+- Data: the 31 Shenwan level-1 PRICE indices (AKShare `index_hist_sw`, refreshed into the research
+  worktree 2026-12-01; 23 indices from 2000, 5 added 2014, 3 added 2021, each enters the universe
+  when its series starts) and the HS300 close. Price indices omit dividends (a bias against
+  high-yield industries, ~0.2-0.4%/month at most).
+- Signals at each month-end close; execution and label from the next trading day's close to the
+  next execution close; cost 0.10% per side on traded weight (ETF commission + spread proxy).
+- Features (per industry, ranked within month): returns 1/3/6 months, 12-1 momentum, 20d and 60d
+  volatility, 3-month return relative to HS300, 6-month max drawdown, close / 250d high, 60d
+  skew.
+- Models, walk-forward expanding from 2001, retrained monthly, one-month purge, OOS signals
+  2008-01..2026-10: I1 ridge, I2 LightGBM (small: 100 trees, 7 leaves), **I3 = mean rank of I1, I2
+  (primary)**. Simple comparators judged with the same machinery: S1 12-1 momentum, S2 1-month
+  reversal. Benchmark: equal weight across all available industries.
+- Portfolio: top-5 industries equal weight, monthly.
+- Pass (primary I3): net excess over the EW benchmark with one-sided Newey-West t >= 2.0 (lag 3);
+  net total above both S1 and S2; positive excess in >= 60% of calendar years 2008-2026. Holm over
+  I1, I2, I3, S1, S2.
+
+### R7 result (run 2026-12-01 on 199, `scripts/research/r7_avoid_overlay.py`): PASS on its registered rule -- read the caveat
+
+| HS300 broad book, 100M CNY, OOS 2019-02..2026-10 | net | CAGR | maxDD | excess/yr | TE/yr | NW t | years + | Holm p |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B equal weight, all members (~300) | +28.0% | +3.2% | -25.9% | -- | -- | -- | -- | -- |
+| **O4 drop M4's worst 20% (primary)** | **+58.0%** | +6.1% | -25.4% | **+3.21%** | 4.64% | **2.41** | **7/8** | **0.016** |
+| O8 drop M8's worst 20% (downside classifier) | +37.6% | +4.2% | -27.2% | +1.48% | 5.39% | 1.03 | 5/8 | 0.151 |
+
+O4 yearly excess 2019..2026: +3.4, +10.5, +4.3, -0.9, +0.6, +5.3, +0.6, +1.0 %.
+CAVEAT: R7 was registered after R2's decile diagnostic, which used the SAME HS300 out-of-sample
+months and showed the worst deciles losing. O4's pass is therefore the economic translation (PIT,
+engine, costs) of an already-seen pattern, NOT independent confirmation. The asymmetric downside
+target (M8) did worse than the plain ranking (M4).
+Breadth curve (descriptive, 10M CNY): M4 minus M0 at top-10 / 30 / 50 / 100 has NW t 0.19 /
+0.77 / 0.61 / 0.43 (net M4 vs M0: +84.7 vs +74.4, +93.3 vs +52.4, +75.2 vs +45.5, +54.9 vs
++40.9 %), so concentrating the book does not unlock the signal; dropping the worst names from a
+broad book does. A veto of M8's worst quintile would bind on 0.58 of the deployed 10 names a month.
+
+## R7b. Held-out confirmation on CSI500 (registered 2026-12-01, before any CSI500 result)
+
+The R2 model scored CSI500 members every month, but no diagnostic or test has looked at them.
+Same rule as R7 applied to the CSI500 cross-section: baseline equal weight across CSI500 members
+as of each month end (CSI500 snapshots end 2025-12-31; 2026 months use that snapshot), overlay
+drops M4's worst 20% of those members; production engine with the price-limit no-fill panel ON
+(mid caps hit limits), default costs, 100M CNY, OOS 2019-02..2026-10. Pass: one-sided NW t >= 2.0,
+excess total > 0, positive in >= 5 of 8 years. Not independent in time (same months as R7), so a
+pass confirms the cross-sectional mechanism, not its persistence.
+
+### R9 result (run 2026-12-01, `scripts/research/r9_industry_rotation.py`, 223 months 2008-01..2026-09): FAIL
+
+| top-5 industries, 0.10%/side | CAGR | maxDD | excess/yr vs EW | NW t | mean IC | years + |
+|---|---:|---:|---:|---:|---:|---:|
+| EW all industries (benchmark) | +1.9% | -68.5% | -- | -- | -- | -- |
+| I1 ridge | +2.3% | -67.3% | +0.56% | 0.25 | 0.032 | 8/19 |
+| I2 LightGBM | +2.0% | -67.4% | +0.12% | 0.07 | 0.051 | 11/19 |
+| **I3 ensemble (primary)** | +2.9% | -66.7% | **+1.01%** | **0.54** | 0.047 | 11/19 |
+| S1 12-1 momentum | +2.0% | -68.7% | +0.27% | 0.11 | 0.043 | 8/19 |
+| S2 1-month reversal | -1.3% | -70.5% | -2.99% | -1.38 | -0.005 | 7/19 |
+
+All Holm p = 1.0. Criteria: t FAIL, net above S1/S2 PASS, years 11/19 = 58% FAIL. Industry
+rotation on price indices carries no exploitable monthly edge here (the price-index CAGRs
+understate total return by the omitted dividends, uniformly enough not to change the ranking).
+
+## R8. Equity + CB allocation: robustness as a separate objective (registered 2026-12-01)
+
+R6's verdict (FAIL) stands. R8 asks a different, pre-declared question: is the drawdown benefit of
+holding the CB book beside the equity book robust to the CB backtest's known optimism, realistic
+transfer costs, rebalancing rules and regime? Daily values throughout.
+
+- Inputs: the R6 daily curves (E deployed equity full-history engine at 1M CNY; C frozen double-low
+  top-20), 2018-02-01..2026-11-30.
+- Variants: weights 30/70, 50/50, 70/30 (E/C); rebalancing monthly or only when a sleeve drifts
+  more than 10 pp from target; transfer cost on the moved amount 0.15% (equity sale with stamp
+  tax plus CB purchase); CB haircuts of 0, 1, 2, 3 %/yr (forced-call notice losses, limit-locked
+  fills, crude credit stress), plus C with doubled costs.
+- Pre-declared robustness rule for 50/50: under the 2%/yr haircut with doubled CB costs and
+  transfer costs, daily max drawdown at least 5 pp shallower than E AND daily Calmar not below E's.
+  Also reported: drawdown episodes, by-year returns, and the 36-month rolling correlation.
+- Forward observation (no verdict): a read-only ledger combining the official D1 1M-tier curve and
+  the official CB paper curve 50/50 from the CB inception (2026-07-10), written only under the
+  research worktree.
+
+### R7b result (run 2026-12-01 on 199, `scripts/research/r7b_csi500_holdout.py`): PASS
+
+| CSI500 broad book, limit no-fill ON, 100M CNY | net | maxDD | names | excess/yr | TE/yr | NW t | years + |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| B equal weight, all members | +54.9% | -27.3% | 464 | -- | -- | -- | -- |
+| **O4 drop M4's worst 20%** | +77.5% | -29.0% | 377 | **+2.16%** | 3.14% | **2.15** | **6/8** |
+
+Yearly excess 2019..2026: +2.5, +5.1, +5.6, +0.2, -0.0, +3.7, +1.6, -1.9 %. The avoid-signal's
+economic value replicates on a cross-section no diagnostic had touched, with price limits
+modelled. Same months as R7, so this confirms the cross-sectional mechanism, not persistence.
+Combined reading of R2 + R7 + R7b: the learned model is a validated NEGATIVE-alpha (avoid)
+signal worth roughly +2 to +3 %/yr of excess on an equal-weight broad book, and worth nothing
+measurable in a 10-name book. Practical limit: it needs a book of hundreds of names (an
+enhanced-index structure); at the Hermes tiers (<= 5M CNY) integer lots make a 240-400 name
+book infeasible. Forward detection: at TE 3-5% and +2-3%/yr, a forward t of 2 needs roughly
+6-10 years.
+
+### R8 result (run 2026-12-01, `scripts/research/r8_allocation_robustness.py`): ROBUST under the pre-declared rule
+
+| daily values, 2018-02..2026-11 | CAGR | maxDD | Calmar |
+|---|---:|---:|---:|
+| E equity alone | +6.8% | -31.2% | 0.22 |
+| C CB alone | +10.5% | -26.1% | 0.40 |
+| 50/50 monthly, no haircut | +9.0% | -21.6% | 0.42 |
+| 50/50 band rebalance, no haircut | +9.4% | -21.5% | 0.44 |
+| **50/50 monthly, CB -2%/yr, CB costs x2, transfer 0.15% (rule case)** | +7.7% | -22.2% | 0.34 |
+| 50/50 monthly, CB -3%/yr, CB costs x2 | +7.1% | -22.5% | 0.32 |
+| 30/70 monthly, no haircut | +9.7% | -20.6% | 0.47 |
+| 70/30 monthly, no haircut | +8.2% | -24.1% | 0.34 |
+
+Rule: drawdown >= 5 pp shallower than E (9.0 pp) PASS; Calmar not below E PASS. 36-month
+rolling monthly correlation 0.24..0.59 (last 0.27). Band rebalancing (only on a 10 pp drift)
+matches monthly at lower turnover. Capital: the equity book is faithful from about 50k and the
+CB book needs about 30k, so a 50/50 book needs about 100k CNY or more.
+Forward observation (read-only from the official 1M-tier and CB paper curves, 2026-07-10..11-30,
+96 days; `results/research/r8/forward_observation.csv`): E +10.3%, C -10.2%, 50/50 -0.3%;
+max drawdown E -8.1%, C -12.1%, 50/50 -8.5%. Four months say nothing either way, but the
+forward period so far runs against the CB sleeve.
+
+## R10. Offline RL for cost-aware exposure, pooled across 32 index series (registered 2026-12-01)
+
+Question: can a learned sequential policy, trained offline on many assets' histories, size a
+long-only exposure better than the classical rules? Position carries over (switching costs), so
+the problem is sequential rather than one-step prediction.
+
+- Data: daily closes of the 31 Shenwan level-1 indices and HS300 (price indices), 2000..2026-11;
+  training pools all series (about 200,000 asset-days).
+- MDP: action = exposure in {0, 0.5, 1} held over the next day; reward = a_t * r_{t+1}
+  - 0.0005 * |a_t - a_{t-1}| (ETF commission + spread proxy). State = causal features (returns
+  1/5/20/60d, volatility 20/60d, close / 50d and / 200d moving average, drawdown from the 250d
+  high) plus the previous exposure.
+- Agent P1 (**primary**): fitted Q iteration with LightGBM, gamma 0.9, 8 iterations; greedy
+  policy. Comparators: P2 myopic (one-step Q, gamma 0); buy-and-hold; R1 200-day moving-average
+  trend (exposure 1 above, 0 below); R2 volatility targeting (exposure = min(1, 15% / realized
+  60d annualized vol), rounded to {0, 0.5, 1}).
+- Walk-forward: refit at each year start 2010..2026 on all data before that year; evaluate the
+  year on every series.
+- Primary statistic: on HS300 out of sample 2010-01..2026-11, daily Sharpe of P1 minus the best
+  of R1/R2 (chosen by full-period Sharpe, i.e. the comparator gets the benefit of hindsight);
+  pass if the 21-day block-bootstrap (2,000 draws) one-sided p < 0.05 AND P1's max drawdown is
+  shallower than buy-and-hold's. Secondary: the same Sharpe gap averaged over the 31 industry
+  series (descriptive; series share common shocks, so not an independent count).
+
+## R11. Overnight vs intraday return decomposition (registered 2026-12-01)
+
+New information: R1-R10 never split the daily return. Literature (overnight/intraday "tug of
+war"): stocks whose gains come overnight tend to underperform. Opens are in the lake.
+
+- Cross-section: HS300 + CSI500 members at each month end, 2016-01..2026-10 (as R2).
+- Factors at month-end t (forward-adjusted open/close; overnight = open_d / close_{d-1} - 1,
+  intraday = close_d / open_d - 1): ON20 = sum of overnight returns over 20 days, ID20 = sum of
+  intraday returns over 20 days, TOW = rank(ID20) - rank(ON20).
+- Label: R2's next-period return (execution close to execution close).
+- **Primary: monthly rank IC of ON20, expected NEGATIVE; pass if mean IC < 0 with Newey-West
+  t <= -2.0 (lag 3).** Secondary: ID20, TOW, and ON20's IC after controlling for R2's 20-day return
+  (cross-sectional residual), with decile spreads to locate the effect (long or short side).
+- Portfolio translation (descriptive): the R7b-style overlay on CSI500 (drop the worst 20% by
+  -ON20) and an HS300 top-10 by TOW, both through the production engine.
+
+### R11 result (run 2026-12-01, `scripts/research/r11_overnight_intraday.py`, 129 months 2016-01..2026-09): FAIL on the registered sign -- a reversed, post-hoc lead
+
+| factor (HS300 + CSI500 members) | mean rank IC | NW t |
+|---|---:|---:|
+| **ON20 (primary, expected < 0)** | **+0.021** | **+2.65** |
+| ID20 | -0.040 | -2.75 |
+| TOW = rank(ID20) - rank(ON20) | -0.037 | -3.44 |
+| ON20 residual on 20d return | +0.031 | +3.83 |
+| R20 (20d return, reference) | -0.028 | -1.92 |
+
+The registered direction is wrong: in this market the decomposition runs OPPOSITE to the US
+"tug of war" -- overnight gains predict HIGHER returns and intraday gains LOWER ones, and the
+overnight component carries information beyond plain 20-day reversal (residual t +3.83). A
+plausible mechanism is T+1 settlement (overnight moves are informed repricing; intraday moves
+include same-day speculative flow that reverses), but that is a hypothesis. Decile pattern of
+-ON20 (excess %/month): +0.11 ... +0.03, -0.24, -0.56 -- again concentrated in the avoid tail
+(names with the most negative overnight drift). The registered-sign portfolio translations
+are, as expected, useless (CSI500 overlay t 0.28; HS300 top-10 by TOW -62.6%).
+Status: EXPLORATORY LEAD ONLY. It was seen, not predicted; confirming it needs data this cycle
+has not touched (a forward period, or a universe outside HS300/CSI500, e.g. CSI1000 names
+pulled into a new lake). Re-registered in that form, the natural test is the R7b overlay with
+ON20 and ID20 added to the R2 feature set.
+
+### R10 result (run 2026-12-01 on 199, `scripts/research/r10_offline_rl.py`, HS300 2010-01..2026-11 OOS): FAIL
+
+| HS300 price index, daily, 0.05% per unit switch | Sharpe | CAGR | maxDD |
+|---|---:|---:|---:|
+| BH buy and hold | 0.15 | +0.9% | -46.7% |
+| R1 200-day trend (best rule, hindsight) | 0.17 | +1.5% | -33.4% |
+| R2 vol targeting 15% | 0.15 | +1.1% | -46.0% |
+| **P1 fitted Q iteration, gamma 0.9 (primary)** | **0.21** | +1.9% | -29.6% |
+| P2 myopic one-step Q | 0.25 | +2.4% | -30.6% |
+
+Sharpe gap P1 - R1 = +0.03, block-bootstrap P(gap <= 0) = 0.46: FAIL (the drawdown clause
+passes, but the trend rule gets the same cut). Across the 31 industry series (descriptive;
+common shocks) P1 beats the better rule on 68% with a mean Sharpe gap of +0.14, and beats
+buy-and-hold by +0.20. The sequential part adds nothing: the myopic agent (gamma 0) is at least
+as good, so this is a cost-aware one-step timing classifier, not a demonstration of RL value.
+Pooling 32 series gave the agent ~200,000 transitions, which removes the "too little data" excuse
+and leaves the plain answer: daily price features carry little timing information beyond trend.
+
+## Cycle 2 summary (2026-12-01)
+
+1. **R7 + R7b: the learned model is a validated avoid-signal.** Dropping its predicted-worst 20%
+   from an equal-weight broad book earned +3.2%/yr on HS300 (t 2.41, Holm p 0.016) and, held out,
+   +2.2%/yr on CSI500 with price limits modelled (t 2.15). This explains R2: the information is
+   real but lives where a 10-name book never goes. Only an enhanced-index structure with
+   hundreds of names can use it, which the Hermes capital tiers cannot hold faithfully.
+   Candidate for an independent forward shadow (read-only, research tree), with the stated
+   limitation that forward detection needs years.
+2. **R8: the equity + CB allocation is robust to the CB backtest's optimism** (CB -2%/yr, double
+   costs, transfer costs: drawdown -22% vs -31%, Calmar 0.34 vs 0.22). An owner allocation
+   decision; forward observation so far (4 months) runs against the CB sleeve.
+3. **R11: reversed overnight/intraday effect** (overnight gains predict higher, intraday gains
+   lower returns; residual t 3.8) -- seen, not predicted; needs new data to confirm.
+4. **R9 industry rotation, R10 offline RL: no edge.**
