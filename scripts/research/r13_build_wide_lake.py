@@ -21,6 +21,7 @@ import sys
 import time
 
 import akshare as ak
+import requests
 import numpy as np
 import pandas as pd
 
@@ -60,12 +61,37 @@ def build_codes():
           f"in union lake {len(nums) - len(codes)}, to pull {len(codes)}")
 
 
+TX_WINDOWS = [("2016-01-01", "2018-07-31"), ("2018-08-01", "2020-12-31"), ("2021-01-01", "2023-06-30"),
+              ("2023-07-01", "2025-12-31"), ("2026-01-01", "2026-11-30")]
+
+
+def tencent_qfq(code: str) -> pd.DataFrame:
+    """Forward-adjusted daily bars from Tencent's kline endpoint (the one AkShare's
+    stock_zh_a_hist_tx wraps). It returns at most 640 bars per request, counted back from the
+    window end, so the 2016-2026 span is requested in five windows of fewer than 640 sessions."""
+    sym = code.replace(".", "")
+    rows = []
+    for a, b in TX_WINDOWS:
+        r = requests.get("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
+                         params={"param": f"{sym},day,{a},{b},640,qfq"}, timeout=20)
+        data = r.json().get("data")
+        if not isinstance(data, dict) or sym not in data:
+            continue
+        k = data[sym].get("qfqday") or data[sym].get("day") or []
+        if len(k) >= 640:
+            raise RuntimeError(f"{code} window {a}..{b} hit the 640-bar cap")
+        rows += [x[:6] for x in k]
+    h = pd.DataFrame(rows, columns=["date", "open", "close", "high", "low", "lots"]).drop_duplicates("date")
+    for c in ("open", "close", "high", "low", "lots"):
+        h[c] = pd.to_numeric(h[c], errors="coerce")
+    return h.sort_values("date").reset_index(drop=True)
+
+
 def fetch(code: str) -> pd.DataFrame:
     num = code.split(".")[1]
-    h = ak.stock_zh_a_hist_tx(symbol=code.replace(".", ""), start_date=START, end_date=END, adjust="qfq")
-    if h is None or h.empty:
+    h = tencent_qfq(code)
+    if h.empty:
         return pd.DataFrame()
-    h = h[["date", "open", "close", "high", "low", "amount"]].rename(columns={"amount": "lots"})
     h["date"] = pd.to_datetime(h["date"])
     lots = h.pop("lots").astype(float)
     h["volume"] = lots if num.startswith(("688", "689")) else lots * 100   # Tencent: STAR in shares
