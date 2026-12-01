@@ -740,3 +740,18 @@ score's rank plus the 21 R2 feature ranks. **Primary**: coefficient mean > 0, NW
 Secondary: a long-only book of the 200 highest combined scores against W1000 equal weight (R12
 simulator, 100M, both fully invested), NW t >= 2. If no formula survives validation's sign rule,
 R16 is FAIL without a confirmation run.
+
+### R17 registration (2026-12-01, before any run): multi-asset extension of R8, and ETF rotation
+
+Data: Tencent forward-adjusted daily closes of six ETFs (510300 HS300, 510500 CSI500, 159915
+ChiNext, 518880 gold, 511010 5-year treasury, 513100 Nasdaq), stored under `data/etf/`; E and C
+sleeves exactly as R8. Monthly decisions at the last close, applied from the next day; 0.15% on
+moved value (0.10% inside R17b). `scripts/research/r17_multi_asset.py`.
+- **R17a primary**: four sleeves (E, C, gold, treasury) by 60-day inverse volatility against the
+  R8 50/50 E+C book, 2018-02..2026-11, under the R8 stress (CB -2%/yr, doubled CB costs) and with
+  gold's daily returns demeaned over the sample (gold's 2018-2026 rally is not a forecast).
+  PASS: maxDD at least 5 pp shallower AND Calmar higher. Descriptive: unstressed runs and a fixed
+  35/35/15/15 book.
+- **R17b**: each month hold the two ETFs with the highest 60-day return (an ETF with a non-positive
+  return is replaced by the treasury ETF) against the six in equal weight. PASS: block-bootstrap
+  (21-day blocks, 2,000 draws) P(Sharpe gap <= 0) < 0.05.
