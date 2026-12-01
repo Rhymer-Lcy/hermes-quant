@@ -644,3 +644,35 @@ cannot collect. The other tail is the one with a pattern: CBs that ran ahead of 
 lose 12 bp over the next session (descriptive, not registered; too small to trade at 10 bp per
 day, at most an entry-timing hint for the CB line). Closed. (A pandas call was fixed before the
 first complete run; no result had been produced.)
+
+### R14 (2026-12-01): 50/50 forward-observation record, inception, and CB execution robustness
+
+Owner-authorised, research tree only, read-only on both official ledgers
+(`F:/hermes-quant/results/paper/curve_1000000.parquet`, `cb_curve.parquet`).
+`scripts/research/r14_forward_records.py` regenerates `results/research/forward/combined_5050.csv`
+from the two official curves on every run (no scheduled task): 50/50, reset on each month's first
+trading day, 0.15% on the moved amount. **Inception 2026-12-01**: rows dated on or before it are
+historical reconstruction (2026-07-10..2026-11-30 at inception: E +10.3%, C -10.2%, 50/50 -0.3%);
+rows after it are prospective. The rule is frozen by this commit; changing it ends the record.
+This record cannot confirm or reject R6/R8 (both verdicts stand); at its current length it says
+nothing about a drawdown benefit, which shows up only in equity bear markets.
+
+The R7 forward shadow, also authorised, is not started: after the R7c erratum the signal has not
+been shown to pay in an investable book, and its expected edge (~2%/yr at ~3.7% TE) would need well
+over a decade of forward months to detect.
+
+CB execution robustness inside the R8 allocation (descriptive, 2018-02..2026-11, daily values;
+equity sleeve CAGR +6.8%, maxDD -31.2%, Calmar 0.22):
+
+| CB sleeve fill | CB CAGR | CB maxDD | 50/50 CAGR | 50/50 maxDD | 50/50 Calmar | with CB -2%/yr |
+|---|---:|---:|---:|---:|---:|---:|
+| T+1 close, 5 bp | +10.5% | -26.1% | +9.0% | -21.6% | 0.42 | 0.36 |
+| T+2 close, 5 bp | +9.0% | -27.2% | +8.3% | -21.4% | 0.39 | 0.33 |
+| T+1 close, 15 bp | +9.4% | -26.4% | +8.5% | -21.8% | 0.39 | 0.33 |
+| T+2 close, 15 bp | +7.9% | -27.5% | +7.7% | -21.6% | 0.36 | 0.30 |
+
+One day of execution delay costs the CB sleeve ~1.5%/yr, as much as tripling its costs; the
+drawdown benefit of the 50/50 book survives every variant. Capital (lot arithmetic, not
+simulated): a CB lot is 10 bonds (~1,100-1,300 CNY), so a 20-name CB sleeve needs ~26k just to
+hold one lot per name and ~250k to keep lot rounding within ~10% per name; the equity sleeve's
+own knee is 30-50k. A 50/50 book is therefore workable from ~100k and faithful from ~500k.
