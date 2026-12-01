@@ -305,6 +305,66 @@ def select_and_validate(cands):
     return {"top20": rows, "final": final, "combined_valid_t_selection_biased": comb_t}
 
 
+def confirm():
+    """Registered confirmation on W1000 (R13's universe) with the frozen formulas."""
+    import r12_avoid_implementation as r12
+    import r13_overnight_wide as r13
+    from hermes.research.backtest.limits import limit_flags
+    from r7_avoid_overlay import nw_t
+    frozen = json.loads((OUT / "formulas.json").read_text(encoding="utf-8"))["final"]
+    if not frozen:
+        raise SystemExit("no formula survived validation: R16 FAIL without confirmation")
+    hs, zz, _ = ep.membership()
+    f = r13.load_all()
+    close = f["close"]
+    allsig = ep.month_ends(close.index, "2016-01-01")
+    allsig = allsig[allsig.map(lambda s: close.index.get_loc(s) + 1 < len(close.index))]
+    allsig = allsig[allsig <= r13.OOS_END]
+    lab = ep.labels(close, allsig)
+    signals = allsig[allsig >= r13.W_START]
+    w, _union, _st = r13.build_w1000(f, signals, hs, zz)
+    panels = ep.feature_panels(f, ep.member_mask(close.index, close.columns, hs))
+    base = base_panels(f)
+    vals = [(evaluate(parse(r["formula"]), base, {}), np.sign(r["train_t"])) for r in frozen]
+    blocks = []
+    for t in signals:
+        u = w[t]
+        x = pd.DataFrame({k: panels[k].loc[t].reindex(u) for k in ep.FEATURES})
+        x = x.rank(pct=True) - 0.5
+        sc = sum(sg * v.loc[t].reindex(u).rank(pct=True).fillna(0.5) for v, sg in vals)
+        x["score"] = sc.rank(pct=True) - 0.5
+        x = x.fillna(0.0)
+        y = lab.loc[t].reindex(u) if t in lab.index else pd.Series(np.nan, index=u)
+        lo, hi = y.quantile([0.01, 0.99])
+        x["yw"], x["date"], x["code"] = y.clip(lo, hi), t, u
+        blocks.append(x)
+    W = pd.concat(blocks, ignore_index=True)
+    co = r13.fm(W, ["score"] + ep.FEATURES)
+    out = {"formulas": [r["formula"] for r in frozen], "months": len(co),
+           "fm_score_mean": float(co["score"].mean()), "fm_score_nw_t": nw_t(co["score"]),
+           "fm_score_t_2021_on": nw_t(co["score"][co.index >= pd.Timestamp("2021-01-01")])}
+    D = r12.Data.__new__(r12.Data)
+    D.close, D.dates = close, close.index
+    k = (f["amount"] / f["volume"].where(f["volume"] > 0)) / ((f["open"] + f["high"] + f["low"] + close) / 4)
+    D.raw = close * k.rolling(10, min_periods=1).median()
+    D.val = close.ffill()
+    D.last_valid = {c: close[c].last_valid_index() for c in close.columns}
+    lf = limit_flags(close, f["preclose"])
+    D.block_buy, D.block_sell = lf.eq(1), lf.eq(-1)
+    oos = [t for t in signals if r13.OOS_START <= t <= r13.OOS_END]
+    D.signals = oos
+    by = {t: g.set_index("code") for t, g in W.groupby("date")}
+    ew = {t: {c: 1 / len(w[t]) for c in w[t]} for t in oos}
+    top = {t: {c: 1 / 200 for c in by[t]["score"].sort_values(ascending=False).index[:200]} for t in oos}
+    a, b = r12.simulate(D, 100_000_000, top), r12.simulate(D, 100_000_000, ew)
+    out["top200_vs_ew"] = r12.paired(a, b)
+    out["verdict"] = "PASS" if (out["fm_score_mean"] > 0 and out["fm_score_nw_t"] >= 2.0) else "FAIL"
+    (OUT / "confirm.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "search":
         search(int(sys.argv[2]) if len(sys.argv) > 2 else 32)
+    elif sys.argv[1] == "confirm":
+        confirm()
