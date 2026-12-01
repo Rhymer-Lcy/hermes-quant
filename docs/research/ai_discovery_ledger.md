@@ -322,6 +322,8 @@ implementable with industry ETFs, so it does not need the short side R2 found.
 
 ### R7 result (run 2026-12-01 on 199, `scripts/research/r7_avoid_overlay.py`): PASS on its registered rule -- read the caveat
 
+> **Withdrawn 2026-12-01 by the R7c erratum below: the baseline was ~75% invested; corrected, this study FAILS (t 1.72).**
+
 | HS300 broad book, 100M CNY, OOS 2019-02..2026-10 | net | CAGR | maxDD | excess/yr | TE/yr | NW t | years + | Holm p |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | B equal weight, all members (~300) | +28.0% | +3.2% | -25.9% | -- | -- | -- | -- | -- |
@@ -383,6 +385,8 @@ transfer costs, rebalancing rules and regime? Daily values throughout.
   research worktree.
 
 ### R7b result (run 2026-12-01 on 199, `scripts/research/r7b_csi500_holdout.py`): PASS
+
+> **Withdrawn 2026-12-01 by the R7c erratum below: the baseline was ~83% invested; corrected, this study FAILS (t 1.43).**
 
 | CSI500 broad book, limit no-fill ON, 100M CNY | net | maxDD | names | excess/yr | TE/yr | NW t | years + |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -550,3 +554,65 @@ Sector codes are the 2026-07 CSRC snapshot (not point in time; stated limitation
 - Descriptive: each simple rule alone; the avoid set's month-to-month overlap; the plain books'
   weight inside the avoid set (how much the exclusion can bind); all books against CW at 100M as
   the replica benchmark; the capital frontier table.
+
+### R7c erratum (2026-12-01): the R7 and R7b PASS verdicts are withdrawn
+
+Found while R12 re-simulated the same books with an independent simulator (+2.06%/yr where R7
+printed +3.21%). The engine sizes a book's gross exposure as len(top)/n_hold. R7 ran its HS300
+equal-weight baseline with n_hold=400 against about 300 members, so the baseline was ~75%
+invested; R7b ran its CSI500 baseline with n_hold=600 against about 500 members (~83%). The
+exclusion books (n_hold 240 / 400) were fully invested, so part of each "excess" was simply more
+equity exposure in a rising sample. The R11 CSI500 overlay (descriptive only) had the same flaw.
+
+`scripts/research/r7c_rerun_full_exposure.py` re-ran both registered scripts unchanged except for
+baseline n_hold = 300 / 500 (baselines then held 299.7 / 464.5 names on average, books 239.7 /
+377.3):
+
+| study | registered excess, t | corrected excess/yr | TE | NW t | years > 0 | registered verdict |
+|---|---|---:|---:|---:|---:|---|
+| R7 HS300 O4 | +3.21%, 2.41 | +2.02% | 3.72% | 1.72 | 7/8 | **FAIL** (t < 2) |
+| R7 HS300 O8 | | +0.30% | | 0.24 | | FAIL |
+| R7b CSI500, limit no-fill | +2.16%, 2.15 | +0.93% | 2.14% | 1.43 | 6/8 | **FAIL** |
+
+After regressing out the baseline return (beta 0.92 on HS300, 0.96 on CSI500; NOT registered,
+descriptive) the alphas are +2.43%/yr (t 2.34) and +1.24%/yr (t 1.98). So the exclusion books
+carry slightly less market exposure and a positive but not significant return edge. The cycle 2
+summary's item 1 ("a validated avoid-signal") no longer holds: the M4 bottom-quintile information
+is real as a ranking statistic (R2 deciles) but has not been shown to pay in an investable book.
+R12 below, which was built fully invested from the start, agrees (+2.06%/yr, t 1.77, at 100M).
+
+### R12 result (run 2026-12-01 locally, `scripts/research/r12_avoid_implementation.py`): FAIL
+
+Primary, S50 at 1M: paired excess -0.20%/yr, t -0.27. Incremental value of M4 over the
+simple-rule composite: alpha +1.75%/yr, t 1.96 (beta 0.55, correlation 0.74): FAIL by a hair.
+Secondary Holm p: CW at 100M 0.97, all sparse books 1.00.
+
+Paired excess of the avoid book over the same construction without exclusion, %/yr (NW t):
+
+| book | 10k | 50k | 100k | 500k | 1M | 5M | 100M |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| EW (~300 / 240 names) | 0.00 | -0.05 (-1.1) | +0.35 (2.0) | +1.33 (2.6) | +1.74 (2.7) | +2.08 (2.6) | +2.06 (1.8) |
+| CW (cap weight) | 0.00 | +0.42 (2.4) | +0.23 (1.6) | +0.45 (1.4) | +0.38 (1.1) | +0.53 (0.8) | +0.76 (0.7) |
+| S20 sector-stratified | +0.01 | -0.59 | -1.15 | -0.98 | -1.68 (-1.3) | -1.06 | -1.04 |
+| S50 | +0.02 | -0.09 | -0.31 | -0.36 | -0.20 (-0.3) | -0.22 | -0.12 |
+| S100 | -0.03 | -0.10 | -0.36 (-1.8) | -0.23 | +0.26 (0.5) | +0.20 | -0.03 |
+
+Why it fails where it is implementable: the exclusion barely binds in any cap-weighted book. The
+plain books hold only 3.1% (S20), 3.7% (S30), 4.7% (S50), 6.6% (S100) and 9.9% (CW) of their
+weight in the avoid set; the model's worst quintile is mostly the small end of HS300, and among
+the large names it does pick, it shows no underperformance. Only equal weight puts 20% of the
+book in the avoid set, and equal weight over 240-300 names is faithful only from about 5M (plain
+EW CAGR 0.2% at 100k, 2.2% at 500k, 3.2% at 1M, 3.9% at 5M, 3.7% at 100M: below ~5M most lots
+are unaffordable and the book sits in cash). Between 500k and 1M the EW paired t-values (2.6-2.7)
+again mix in an investment-fraction difference (the 240-name book fills more slots than the
+300-name one), so they are not evidence either. The avoid set turns over fast (56% of names kept
+month to month).
+
+Simple rules alone (EW at 100M, worst 20% removed): high turn20 +0.67%/yr (t 0.46), high maxret20
++0.69% (0.55), high r20 +0.66% (0.52), high vol20 +0.02%, low EP -0.36%, composite +0.55% (0.37);
+M4 +2.06% (1.77). M4 is the best exclusion but nothing here is significant.
+
+Capital-feasibility frontier: no construction tested converts the signal into significant net
+value at any capital from 10k to 100M. Against the cap-weighted replica at 100M, the sparse books
+track at 2.9-5.6% TE (S100 2.9%, S50 4.0%, S20 5.6%), the cost of sparsity with or without the
+signal.
