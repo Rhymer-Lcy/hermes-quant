@@ -676,3 +676,45 @@ drawdown benefit of the 50/50 book survives every variant. Capital (lot arithmet
 simulated): a CB lot is 10 bonds (~1,100-1,300 CNY), so a 20-name CB sleeve needs ~26k just to
 hold one lot per name and ~250k to keep lot rounding within ~10% per name; the equity sleeve's
 own knee is 30-50k. A 50/50 book is therefore workable from ~100k and faithful from ~500k.
+
+### R13 registration (2026-12-01, before the new universe is opened): W1000 confirmation of R11's reversed direction and of the R2 model
+
+R11's FAIL verdict stands. The direction it found after the fact (overnight gains predict higher,
+intraday gains lower next-month returns) is registered here as a new hypothesis, H13, on data no
+study has used. Literature read: Bai, Wu and Ke (2020, 财经研究 46(4)), A-shares 2000-2016: same-period
+overnight and intraday momentum, strong cross-period reversal attributed to the T+1 rule (the
+close embeds a sell-next-open option, so high-risk names close high and gap down); past overnight
+winners are larger, less volatile and less traded. Hence controls for size, volatility and
+turnover are mandatory. (The JFM and SSRN papers named in the brief could not be fetched.)
+
+Universe W1000 (`scripts/research/r13_overnight_wide.py`): a point-in-time CSI1000-like set built
+from every SH/SZ A-share, delisted names included. At each month-end from 2018-09 to 2026-10:
+a bar that day, not ST (BaoStock flag for union names; for the rest an ST proxy: main board,
+every daily move within 5.2% over 60 sessions with at least two touches of ~5%), listed at least
+365 days, NOT an HS300 or CSI500 member that day; the 1000 largest by 250-day mean free-float cap.
+Data for non-union names: a new lake `data/wide/` from Tencent klines and Eastmoney valuation
+history (`scripts/research/r13_build_wide_lake.py`; vendor check on ten union names: turnover,
+PE and float-cap ratios to BaoStock 1.000 at the median, daily-return correlation 0.992-1.000,
+differences concentrated on ex-dates). Never seen: by construction no W1000 stock-month was in any
+earlier cross-section (R1-R12 used HS300/CSI500 members only); some W1000 names were union members
+in other months, reported as a share, with the never-union subset tested separately.
+
+Features at month-end t: ON20 = 20-day sum of open/previous-close - 1, ID20 = 20-day sum of
+close/open - 1, the 21 R2 features; all ranked within W1000 at t. Label: execution close to
+execution close, as R2. Fama-MacBeth: monthly OLS of the 1%/99%-winsorised label on ranks.
+
+- **H13 primary**: FM coefficient on ON20 with controls r20 (so ON20 is the overnight share of the
+  month's move), log cap, vol20, turn20, EP, BP, amihud20, maxret20, mom12_1: mean > 0 and NW t >= 2.
+- H13 secondary (Holm over three): rank IC of ON20 > 0 with t >= 2; the primary regression on the
+  never-union names only; a long-only book of the 200 highest ON20-on-r20 residuals against W1000
+  equal weight (R12 simulator: 100M, raw-price lots, costs, limit no-fill, both books fully
+  invested), NW t >= 2.
+- **R13b** (third-universe test of the R2 model): the R2 recipe (Ridge + LightGBM rank average,
+  trained each month only on HS300/CSI500 member rows, one-month purge) predicts W1000 names;
+  book = W1000 equal weight minus its predicted-worst 20%, against W1000 equal weight, both fully
+  invested, R12 simulator at 100M, 2019-01..2026-10. PASS: excess > 0 and NW t >= 2.
+- **R13c**: the same model with ON20 and ID20 added; its avoid book against R13b's. PASS: excess > 0
+  and NW t >= 2.
+- Descriptive: ON20 deciles, 2018-2020 vs 2021-2026, high vs low market-volatility months, all
+  control t-values, the ID20 coefficient with both decompositions in the regression, IC of the
+  model scores.
