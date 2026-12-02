@@ -41,7 +41,7 @@ FIELDS = ["open", "high", "low", "close", "preclose", "volume", "amount", "turn"
 CONTROLS = ["r20", "log_cap", "vol20", "turn20", "ep", "bp", "amihud20", "maxret20", "mom12_1"]
 OOS_START, OOS_END = pd.Timestamp("2019-01-01"), pd.Timestamp("2026-10-31")
 W_START = pd.Timestamp("2018-09-01")      # wide-lake valuation/turnover history starts 2018-01
-NJOBS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+NJOBS = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8   # also imported by r16
 SEED = 20261201
 BIG = 100_000_000
 
