@@ -1465,3 +1465,32 @@ Market impact is then priced with the square-root law, Y x daily sigma x sqrt(pa
 with Y = 0.5 / 0.7 / 1.0, and reported as an annual drag on equity alongside the participation
 distribution. Purpose: the capital at which impact would consume the measured avoid edge (about
 2.6%/yr at 1M on W2000).
+
+### FWD-1 data check (2026-12-02): Tencent snapshot against BaoStock
+
+`scripts/research/fwd_reconcile.py`, first common day 2026-12-02. 5,216 traded codes in both
+after BaoStock was re-pulled for 9 codes. The first pass had rejected them: after a network error
+on sz.300147, BaoStock returned another code's rows for the next four requests, and the identity
+check caught them. The backfill now opens a new session after any failed call and retries failed
+codes up to twice.
+
+| field | agreement (tolerance) |
+|---|---|
+| close, open, high, low, preclose | 100% (1e-6 relative) |
+| % change | 100% (0.011 points) |
+| amount | 100% (0.5%) |
+| volume | 88.2% before the fix, 100% after |
+| turnover | 99.8% |
+| P/E TTM | 99.9% (1%) |
+| P/B | 94.0% (1%) |
+
+Volume: Tencent reports STAR-market names (sh.688/sh.689, 616 codes) in shares and every other
+board in lots of 100. The snapshot reader multiplied all of them by 100, so STAR volume was 100x
+too large. It is fixed (`lake.tx_bars`). Only the December rehearsal had read it. Volume enters
+the books through the raw-price factor (amount / volume), so a STAR lot size would have been
+wrong.
+
+P/B: 314 codes differ by more than 1% (median 2%), consistent with a different book-equity
+period. The book-to-price feature is read on month-ends only. Month-ends come from the BaoStock
+backfill, which the lake prefers to the snapshot, and readiness requires BaoStock's P/S on t. So
+the Tencent P/B never reaches a signal.
