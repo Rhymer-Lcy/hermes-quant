@@ -1538,3 +1538,47 @@ Reading:
     rows are optimistic.
   - Y is taken from studies of larger and more liquid markets.
   - The 7-14 unpriced orders per book are ignored.
+
+## Cycle 5 summary (2026-12-02)
+
+Delivered:
+- **Production repair** (owner-authorised):
+  - sh.600141, sh.600392 and sh.600151 were replaced from validated pulls; originals and ledger
+    hashes are kept in `F:/hermes-quant-backups/lake-repair-20261202/`.
+  - Production main is at f3b1ac8, not pushed.
+  - The ingest now checks code identity, unique and increasing dates, every calendar day between
+    the first and last bar, a tail probe for truncation, a traded-amount comparison before a full
+    rewrite, and a per-code basis-break count.
+  - First live run: 667 codes accepted, one true pending re-base flagged.
+- **Forward record FWD-1**:
+  - Rules are frozen; inception is the 2026-12-31 signals.
+  - Two scheduled tasks: `hermes-research-fwd-capture` at about 16:15 and
+    `hermes-research-fwd-nightly` at 22:40 Beijing.
+  - Tencent is the daily primary source, checked field by field against BaoStock. One unit
+    defect (STAR volume) was found and fixed before inception.
+  - BaoStock fills month-ends and gaps, outside the production window.
+  - The first nightly run (2026-12-02 22:41) completed and regenerated R14 (one prospective day).
+- **R14** continues with its 2026-12-01 inception unchanged.
+- **Discovery on new information**, all on the shared 2019-2026 calendar:
+  - R27 corporate events: FAIL. SUE t 2.11 is the only candidate, Holm p 0.088.
+  - R28 announcement month: FAIL.
+  - R29 capacity: impact does not bind below about 100M; fixed costs at 1M take about a fifth of
+    the edge.
+
+Data channels:
+- Eastmoney push2 (spot lists) refuses connections from this machine.
+- Eastmoney datacenter-web (event tables) works when called directly.
+- BaoStock's per-code latency varies 0.27-3+ s and its session can return another code's rows
+  after a network error, so every pull checks identity.
+
+Recommendations:
+1. Keep FWD-1 and R14 running untouched. Read FWD-1 once a year as an estimate with its interval.
+   Its realistic uses are implementation measurement and collapse detection. It cannot confirm
+   the candidate: the reading rule needs about 12 years.
+2. If the candidate is ever reconsidered, do it at 3-10M: R29 shows that is where the edge is
+   not eaten by the minimum commission. That needs a new registration, and a forward period, not
+   a re-read of the 2019-2026 calendar.
+3. SUE is the only event signal worth carrying. Add it to the forward signal records as an
+   observational column; do not add it to any book.
+4. Push production main (f3b1ac8) when the owner agrees. Until then the guard lives only in the
+   local checkout.
