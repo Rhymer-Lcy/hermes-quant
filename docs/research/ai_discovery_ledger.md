@@ -1455,3 +1455,13 @@ average, concentrated by calendar month: March signals 71%, July 91%, September 
 The announcement-month premium documented abroad does not show here. In the months that
 separate scheduled from unscheduled names, the coefficient is zero, so the 1.79 comes from
 calendar months, not from the event.
+
+### R29 registration (2026-12-02, DESCRIPTIVE, no verdict): capacity of the sticky avoid books
+
+`scripts/research/r29_capacity.py`. The R12 simulator charges a flat 5 bp slippage whatever the
+order size. For R200_AV_sticky and R200_sticky on W1000 and W2000 (2019-01..2026-10) at 1M, 3M,
+10M, 30M and 100M, every order is logged with its share of the name's traded amount that day.
+Market impact is then priced with the square-root law, Y x daily sigma x sqrt(participation),
+with Y = 0.5 / 0.7 / 1.0, and reported as an annual drag on equity alongside the participation
+distribution. Purpose: the capital at which impact would consume the measured avoid edge (about
+2.6%/yr at 1M on W2000).
