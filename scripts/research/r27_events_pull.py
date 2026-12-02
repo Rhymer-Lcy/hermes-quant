@@ -8,6 +8,7 @@ second with the proxy bypassed; resumable per table (pages cached under data/eve
   unlocks      RPT_LIFT_STAGE (scheduled lock-up expiries; FREE_DATE)
   holders      RPT_SHARE_HOLDER_INCREASE (major-holder increases and decreases; NOTICE_DATE, EITIME)
   buybacks     RPTA_WEB_GETHGLIST_NEW (repurchase plans; DIM_DATE = first announcement)
+  appoint      RPT_PUBLIC_BS_APPOIN, per report period (scheduled report dates; R28)
 
     python scripts/research/r27_events_pull.py [table ...]
 """
@@ -88,6 +89,12 @@ def main(which):
                  f"(REPORTDATE='{pdt}')")
         parts = [pd.read_parquet(p) for p in sorted(EV.glob("earnings_*.parquet"))]
         pd.concat(parts, ignore_index=True).to_parquet(EV / "earnings.parquet", index=False)
+    if "appoint" in which:                       # R28: scheduled report dates (RPT_PUBLIC_BS_APPOIN)
+        for pdt in periods():
+            pull(f"appoint_{pdt[:4]}{pdt[5:7]}", "RPT_PUBLIC_BS_APPOIN", "FIRST_APPOINT_DATE,SECURITY_CODE",
+                 f"(REPORT_DATE='{pdt}')")
+        parts = [pd.read_parquet(p) for p in sorted(EV.glob("appoint_*.parquet"))]
+        pd.concat(parts, ignore_index=True).to_parquet(EV / "appoint.parquet", index=False)
     for name, (report, sort, filt) in TABLES.items():
         if name in which:
             pull(name, report, sort, filt)
