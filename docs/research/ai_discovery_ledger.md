@@ -939,3 +939,41 @@ Reading:
   the S200 and S100 constructions were not registered as tests. The S200_AV reading is a hypothesis
   for a registered test on unseen data or a forward record.
 
+### R16 follow-up not run
+
+The beta and size decomposition of the R16 top-200 book and its overlap with the R13b avoid set
+were not run in cycle 3. Until they are, the R16 book's +6.1%/yr is not evidence of usable alpha.
+
+### Withdrawn stray run
+
+On 2026-12-02 another session ran an R19 (CB reset anticipation) against this branch by mistake;
+it returned a FAIL (+5.0%/yr, NW t 1.31). At the owner's request its commits, results and the 199
+copy were removed. It is listed here so the search count stays complete.
+
+## Cycle 3 summary (2026-12-02)
+
+1. **R7c erratum: the R7 and R7b PASS verdicts are withdrawn** (unequal gross exposure in the
+   baselines). Corrected, the avoid signal does not pay inside HS300 (+2.0%/yr, t 1.72) or CSI500
+   (+0.9%/yr, t 1.43), and R12 found that in cap-weighted or sparse HS300 books the exclusion barely
+   binds (FAIL).
+2. **R13b: the avoid signal is confirmed out of universe.** On W1000 (PIT CSI1000-like, 60% of
+   rows from names never in the training lake), the R2 model's avoid book earns +3.25%/yr over
+   equal weight, TE 3.1%, t 3.48, 8 of 8 years; beta 0.94, hedged alpha 3.7% (t 4.3); most of the
+   excess comes in down months. R13d (descriptive): the full book is faithful from 5M; a 200-name
+   large-end version adds +2.4-2.8%/yr over its plain counterpart at every capital from 1M (t
+   2.4-3.0), unregistered.
+3. **R13a: R11's reversed overnight direction holds on W1000** (ON20 FM t 4.37; never-union names t
+   3.18) as a new registration. R11's own FAIL stands. The effect separates the low deciles only, so
+   it is an avoid filter, not a buy list, and it adds nothing to the R2 model (R13c FAIL, t 1.79).
+4. **R16: one genetic-programming formula confirmed on W1000** (FM t 3.90 over the 21 R2
+   features). Its top-200 book is a strong low-risk tilt (TE 12.8%, t 2.03); decomposition pending.
+5. **Allocation: R14 50/50 E+C forward record from 2026-12-01** (no scheduled task). One day of CB
+   execution delay costs ~1.5%/yr, and the 50/50 drawdown benefit survives it. R17a PASS as
+   registered but is a bond-led low-risk book; a 15% gold + 15% treasury slice lowers the E+C
+   drawdown (-16.5% vs -22.2%) at ~1.7 points of CAGR.
+6. **FAIL: R12, R15 (CB parity lead-lag), R17b (ETF rotation), R18 (redemption-aware
+   double-low), R13c**; R19 withdrawn (above).
+7. **Data:** a 2,640-series W1000 lake (`data/wide/`, BaoStock + Tencent); BaoStock loses 500-row
+   pages and once returned another code's rows (guarded and repaired; 24 series); the production
+   union lake has three series truncated years before their CSI500 membership ends (sh.600141,
+   sh.600392, sh.600151), left for the owner.
