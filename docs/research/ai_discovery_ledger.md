@@ -1098,3 +1098,35 @@ significantly; the bottom-quintile classifier is no better than regression, and 
 which optimises the top of the ranking, is useless for an exclusion that lives at the bottom.
 `reg` is carried into R21 (the simpler of the two best; reg and mlp differ by 0.26%/yr).
 
+### R26 result (2026-12-02, DESCRIPTIVE): the Hermes tiers against funded benchmarks
+
+`scripts/research/r26_tier_benchmarks.py`; monthly, 2019-02-28..2026-06-22 (where the archived
+deployed full-history curves end). Index lines are total-return indices less 0.5%/yr (an ETF
+fee-and-tracking proxy). A first run started at 2019-01-31 and so credited the indices, but not the
+W1000 books, with February 2019 (+20% for small caps); it was corrected before any reading.
+
+| line | CAGR | maxDD (month-end) | Sharpe | beta to CSI300 |
+|---|---:|---:|---:|---:|
+| CSI300 TR proxy | 6.5% | -36.8% | 0.44 | 1.00 |
+| CSI1000 TR proxy | 7.9% | -41.3% | 0.44 | 0.95 |
+| deployed, 10k | 4.5% | -23.1% | 0.41 | 0.34 |
+| deployed, 30k | 6.3% | -25.2% | 0.47 | 0.45 |
+| deployed, 500k-5M | 6.9% | -26.3% | 0.49 | 0.49 |
+| CB double-low top 20 (frozen) | 13.5% | -14.7% | 0.96 | 0.39 |
+| W1000 AV, 100M | 11.6% | -24.9% | 0.64 | 0.86 |
+| W1000 R100_AV_sticky, 300k | 8.0% | -16.2% | 0.61 | 0.61 |
+| W1000 R100_AV_sticky, 1M | 9.8% | -19.9% | 0.61 | 0.79 |
+| 50/50 deployed 1M + CB | 10.5% | -10.2% | 0.87 | 0.44 |
+| 50/50 W1000 R200_AV_sticky 1M + CB | 11.1% | -15.6% | 0.83 | 0.56 |
+| thirds: deployed + W1000 sticky + CB | 10.0% | -8.4% | 0.82 | 0.54 |
+
+- The deployed tiers are faithful from 30k (4.5% at 10k, as the tier note predicts) and beat the
+  CSI300 proxy with half its beta; alpha against CSI300 4.1%/yr, t 0.85 (not significant).
+- To 2026-11-30 (W1000 books and indices only): CSI1000 proxy 2.7%, W1000 EW 5.0%, AV 8.7% (alpha
+  against CSI1000 5.9%/yr, t 3.28), R100_AV_sticky at 1M 7.6% (alpha 5.3%, t 2.14). From
+  2026-06-22 to 11-30 the CSI1000 proxy fell about 21% at its trough; the sticky books' trough was
+  9-12%.
+- The deployed book and a W1000 book correlate 0.46 monthly; the CB sleeve remains the strongest
+  diversifier, and the existing equity + CB allocation is still the best risk-adjusted line.
+  Mixes are rebalanced monthly without transfer costs (about 0.1%/yr at R14's 0.15%).
+
