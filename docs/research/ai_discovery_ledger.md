@@ -1050,3 +1050,33 @@ rows is pending (Tencent refused requests during the run).
 - Decay: month t's avoid set still earns +2.0%/yr in month t+1 (t 2.37), +1.4% (1.82) at t+2;
   51% of the set persists month to month, so slower rebalancing is affordable.
 
+### R22 result (2026-12-02, W1000, EXPLORATORY): capital-constrained constructions
+
+`scripts/research/r22_capital_construction.py`, 94 month-ends 2019-01..2026-10, R12 simulator,
+equal weight inside each book; the 100M AV book reproduces R13b exactly. The first run compared a
+sticky (low-turnover) avoid book with a non-sticky plain book; plain sticky comparators were
+added and everything rerun (first run kept as `results/research/r22_first/`). From the rerun,
+CAGR % / maxDD % / mean cash share % at 300k, 1M, 3M and 100M:
+
+| book | 300k | 1M | 3M | 100M | turnover/yr at 1M |
+|---|---|---|---|---|---:|
+| EW (1,000) | 0.5 / -2 / 96 | 5.0 / -14 / 60 | 6.6 / -26 / 29 | 7.4 / -38 / 4 | 0.5 |
+| AV (800) | 1.2 / -4 / 91 | 6.5 / -18 / 47 | 9.5 / -26 / 21 | 11.0 / -32 / 4 | 1.1 |
+| R100_sticky | 6.0 / -26 / 27 | 7.6 / -35 / 11 | 7.7 / -38 / 6 | 7.9 / -39 / 3 | 0.6 |
+| R100_AV_sticky | 8.5 / -22 / 27 | 10.0 / -27 / 11 | 10.6 / -28 / 6 | 10.9 / -29 / 3 | 1.3 |
+| R200_sticky | 5.9 / -20 / 43 | 6.5 / -31 / 19 | 6.9 / -36 / 9 | 7.3 / -39 / 4 | 0.5 |
+| R200_AV_sticky | 6.3 / -18 / 45 | 8.7 / -25 / 19 | 9.6 / -29 / 9 | 10.0 / -31 / 4 | 1.2 |
+| R200_AV (monthly re-sample) | 4.2 / -21 / 42 | 7.9 / -33 / 14 | 9.5 / -36 / 6 | 9.7 / -37 / 2 | 7.9 |
+| L200_AV (largest 200 kept) | 4.2 / -15 / 56 | 6.9 / -30 / 24 | 7.5 / -37 / 11 | 7.6 / -41 / 3 | 1.7 |
+
+- Representative sampling (every n/k-th name of the cap-sorted list) beats largest-k: the large
+  end of W1000 lagged (L200 4.4% at 100M vs R200 5.6%).
+- Re-sampling every month costs 8-10x turnover a year; keeping last month's names while they
+  stay eligible cuts that to ~1.3x and raises CAGR (R200_AV 7.9% -> sticky 8.7% at 1M).
+- Avoid vs the matching plain book: non-sticky R200 +3.3%/yr at 1M (t 2.76); sticky R200 +2.1%
+  (t 1.69, 6 of 8 years); sticky R100 +2.1% (t 1.07). The rule's value survives sparsity, but its
+  measured t falls once both books are sticky, because the two portfolios drift apart.
+- Absolute terms at 1M: R100_AV_sticky 10.0% CAGR, -27% maxDD, Sharpe 0.50; the funded 1,000-name
+  EW at 100M 7.4%, -38%, 0.33. Some of the drawdown gap is cash (11-19% at 1M).
+- Below ~3M the 800-name book is mostly cash and is not a usable construction.
+
