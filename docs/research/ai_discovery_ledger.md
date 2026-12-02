@@ -874,3 +874,18 @@ consistent with the avoid signal paying where dispersion and lottery-like names 
 
 Not yet examined (descriptive follow-ups, no verdicts): capital needed for an 800-name W1000 book,
 sparse versions, beta and size exposure of the R13b excess.
+
+### R16 confirmation (run 2026-12-02 on 199, W1000 2018-09..2026-09 signals): PASS
+
+The single frozen formula `mul(add(ts_std(hl,5), ts_std(hl,60)), ts_max(ts_std(lamt,60),10))`,
+sign-oriented (low values score high), on 97 W1000 month-ends with the 21 R2 feature ranks as
+controls: Fama-MacBeth coefficient +0.0130, **NW t 3.90** (2021 onward t 2.53). Secondary: the 200
+highest-scoring names against W1000 equal weight (100M, R12 simulator) +6.1%/yr, TE 12.8%, NW t
+2.03, 7 of 8 years positive (just above the bar). Reading: on a universe the search never saw,
+names whose daily range is volatile and whose trading volume is unstable earn less the next month,
+beyond vol20/60/120, turnover dispersion and Amihud illiquidity. Caveats: one formula, chosen from
+17,421 evaluated and 2 validation candidates, so the search's own selection is controlled only by
+this out-of-universe test; the book's 12.8% tracking error says it is a strong low-risk tilt, so
+its excess needs a beta and size decomposition before any implementation reading; and the score's
+overlap with R13b's avoid set has not been measured.
+
