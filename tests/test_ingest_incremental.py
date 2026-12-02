@@ -31,6 +31,7 @@ def _lake(monkeypatch, tmp_path, vendor: pd.DataFrame, stored: pd.DataFrame):
     monkeypatch.setattr(ingest, "ensure_dirs", lambda: None)
     monkeypatch.setattr(ingest.bss, "session", nullcontext)
     monkeypatch.setattr(ingest, "_daily_bars_reloginning", fake_pull)
+    monkeypatch.setattr(ingest, "_trade_calendar", lambda end: pd.DatetimeIndex(DATES))   # vendor days = calendar
     return daily / "sh_600000.parquet", calls
 
 

@@ -30,6 +30,7 @@ def _lake(monkeypatch, tmp_path, stored, vendor):
     monkeypatch.setattr(ingest, "ensure_dirs", lambda: None)
     monkeypatch.setattr(ingest.bss, "session", nullcontext)
     monkeypatch.setattr(ingest, "_daily_bars_reloginning", pull)
+    monkeypatch.setattr(ingest, "_trade_calendar", lambda end: pd.DatetimeIndex(D))   # vendor days = calendar
     monkeypatch.setattr(ingest.time, "sleep", lambda s: None)
     return path
 
@@ -47,7 +48,9 @@ def test_full_pull_with_a_vendor_gap_refuses(tmp_path, monkeypatch):
     path = _lake(monkeypatch, tmp_path, _bars(RAW, D), gap)
     before = path.read_bytes()
     s = ingest.pull_universe(["sh.600036"], "2026-06-01", "2026-06-30")
-    assert "lacks 1 stored bar(s)" in s["status"].iloc[0] and path.read_bytes() == before
+    # caught before the write by the calendar check (ingest.check_series), the file untouched
+    assert "1 trading day(s) missing inside the series" in s["status"].iloc[0]
+    assert path.read_bytes() == before
 
 
 def test_full_pull_that_extends_the_series_is_written(tmp_path, monkeypatch):

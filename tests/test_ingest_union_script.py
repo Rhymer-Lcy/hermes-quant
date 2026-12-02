@@ -45,6 +45,7 @@ def lake(tmp_path, monkeypatch):
     monkeypatch.setattr(ingest, "ensure_dirs", lambda: None)
     monkeypatch.setattr(ingest.bss, "session", nullcontext)
     monkeypatch.setattr(ingest, "_daily_bars_reloginning", pull)
+    monkeypatch.setattr(ingest, "_trade_calendar", lambda end: pd.DatetimeIndex(D))   # vendor days = calendar
     monkeypatch.setattr(ingest.time, "sleep", lambda s: None)
     return mod, path, pulls
 

@@ -33,6 +33,7 @@ def _lake(monkeypatch, tmp_path, stored: dict, vendor: dict, broken=()):
     monkeypatch.setattr(ingest, "ensure_dirs", lambda: None)
     monkeypatch.setattr(ingest.bss, "session", nullcontext)
     monkeypatch.setattr(ingest, "_daily_bars_reloginning", pull)
+    monkeypatch.setattr(ingest, "_trade_calendar", lambda end: pd.DatetimeIndex(D))   # vendor days = calendar
     return {c: daily / f"{c.replace('.', '_')}.parquet" for c in stored}
 
 
