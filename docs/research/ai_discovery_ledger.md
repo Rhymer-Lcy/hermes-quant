@@ -1495,3 +1495,14 @@ period. The book-to-price feature is read on month-ends only. Month-ends come fr
 backfill of every listed code, which the lake prefers to the snapshot. The Tencent P/B therefore
 reaches a signal only for a code whose BaoStock month-end row is missing. Readiness requires P/S
 on t for at least half the names, which bounds this but does not exclude it.
+
+### Production guard, first live run (2026-12-02 evening)
+
+hermes-paper (19:00) and hermes-cb-paper (19:40) both returned 0. The incremental refresh
+appended one bar to each of 667 codes, all accepted by the calendar and tail checks. The
+production working tree was clean afterwards. The basis check flagged one code, sz.002653: its
+12-02 bar carries preclose 59.73 against a stored 12-01 close of 60.26. This is an ex-dividend
+bar that BaoStock published before applying the factor to the earlier history, which is the
+2026-10-24 late-factor case. The existing 60-bar re-check will re-pull the series once the factor
+lands, so the warning is a true detection of a pending re-base, not a false alarm. The name is not
+held by the paper books.
