@@ -1281,3 +1281,42 @@ needs a daily small-cap price feed the production pipeline does not have, and on
 can test it in a new period; (b) keep the deployed equity + CB allocation as the reference;
 (c) repair the three union series and add the length/foreign-row guard to the union ingest;
 (d) treat further GP or model-capacity work on these features as low-yield.
+
+## Cycle 5 (from 2026-12-02)
+
+### Production data repair (owner-authorised, 2026-12-02 about 15:25 Beijing)
+
+The three union series confirmed in R24 (sh.600141, sh.600392, sh.600151) were replaced whole in
+`F:/hermes-quant/data/parquet/daily/` with R24's isolated re-pulls (2,893 rows each,
+2015-01-05..2026-11-30), between scheduled jobs, with no hermes job running. Originals, hashes, a
+restore recipe and ledger hashes are in `F:/hermes-quant-backups/lake-repair-20261202/`. All 48
+files under `results/paper` and `results/paper_shadow` are byte-identical before and after.
+
+Ingestion safeguard, production commit `f3b1ac8` (branch `fix/ingest-integrity`, main
+fast-forwarded locally, not pushed):
+- Calendar check: every BaoStock series is checked against the exchange calendar before any write
+  (`ingest.check_series`). BaoStock serves suspended days as zero-volume rows: 0 of 1,567 union
+  series has a trading day missing between its first and last bar. So a hole inside a series is
+  refused.
+- Tail probe: a series that stops before the last trading day up to `end` triggers a request for
+  the days after it. If that request returns any bar, the first response was truncated. This
+  replaces any reliance on 500-row multiples.
+- Identity: rows of another code are refused. A full rewrite whose traded amounts differ from the
+  stored bars is refused, because amounts are unadjusted and identify the security.
+- Retry: a failed check retries once, then the code is recorded as an error and not written.
+- Basis: adjusted returns that disagree with the exchange % change are counted (`basis_breaks`)
+  and printed, not blocked. Blocking would stop the HS300 paper run on any day when many ex-date
+  factors arrive late; the existing 60-bar re-base window still re-pulls those series.
+- Tests: 11 new; production suite 525 passed, 4 skipped. A mutation that disabled the tail probe
+  and the code check failed 3 of the new tests.
+- Live run: a read-only run against BaoStock passed the three repaired names, sh.600000 and a
+  delisted code, and flagged the known vendor-side breaks.
+- Found, not repaired (outside the authorisation): 11 union series carry days whose adjusted
+  return disagrees with the exchange % change. A re-pull returns the same values. They are
+  sz.302132 (9 days), sz.001914 (5), sz.001872 (3), sh.600483 / sh.601258 / sz.000981 /
+  sz.002466 (2 each) and sh.688223 / sh.688582 / sh.688709 / sh.689009 (1 each).
+- Also found: the research snapshot's CSI500 membership ends 2025-12-31, so the W1000/W2000
+  exclusion of CSI500 names in 2026 months (R13, R21) used the December 2025 list. This is a minor
+  universe error affecting about 50 names a month from June 2026; FWD-1 snapshots fresh
+  memberships.
+
