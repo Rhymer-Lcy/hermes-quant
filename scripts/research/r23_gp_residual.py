@@ -188,5 +188,44 @@ def _best_corr(bests):
     return [[round(float(np.corrcoef(a, b)[0, 1]), 3) for b in v] for a in v]
 
 
+def score_series_skip(v: pd.DataFrame, blocks) -> np.ndarray:
+    """r16.score_series, except that a month below 80% coverage is skipped instead of voiding the
+    whole series (R23b: two validation months at 78.8% voided five of the six candidates)."""
+    ics = []
+    for t, codes, q, y in blocks:
+        x = v.loc[t].reindex(codes) if t in v.index else pd.Series(np.nan, index=codes)
+        if x.notna().mean() < 0.8:
+            ics.append(np.nan)
+            continue
+        x = (x.rank(pct=True) - 0.5).fillna(0.0).to_numpy()
+        r = x - q @ (q.T @ x)
+        den = np.sqrt((r @ r) * (y @ y))
+        ics.append(float(r @ y / den) if den > 0 else np.nan)
+    return np.array(ics)
+
+
+def revalidate():
+    """R23b: the six candidates R23's diversity filter kept, revalidated with month skipping;
+    selection rule otherwise unchanged (training sign, |validation t| >= 2, at most 5)."""
+    init_worker()
+    res = json.loads((OUT / "formulas.json").read_text(encoding="utf-8"))
+    rows = []
+    for r in res["top20"]:
+        v = r16.evaluate(r16.parse(r["formula"]), G["base"], {})
+        tr = r16.t_of(score_series_skip(v, G["train"]))
+        ics = score_series_skip(v, G["valid"])
+        vt = r16.t_of(ics)
+        rows.append({"formula": r["formula"], "seed": r["seed"], "train_t_registered": r["train_t"],
+                     "train_t_skip": tr, "valid_t_skip": vt, "valid_months_used": int(np.isfinite(ics).sum()),
+                     "valid_pass": bool(np.sign(vt) == np.sign(r["train_t"]) and abs(vt) >= 2.0)})
+    final = sorted([r for r in rows if r["valid_pass"]], key=lambda r: abs(r["valid_t_skip"]), reverse=True)[:5]
+    out = {"candidates": rows, "final": [{"formula": r["formula"], "train_t": r["train_t_registered"]} for r in final]}
+    (OUT / "formulas_r23b.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 32)
+    if len(sys.argv) > 1 and sys.argv[1] == "revalidate":
+        revalidate()
+    else:
+        main(int(sys.argv[1]) if len(sys.argv) > 1 else 32)
