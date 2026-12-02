@@ -1506,3 +1506,35 @@ bar that BaoStock published before applying the factor to the earlier history, w
 2026-10-24 late-factor case. The existing 60-bar re-check will re-pull the series once the factor
 lands, so the warning is a true detection of a pending re-base, not a false alarm. The name is not
 held by the paper books.
+
+### R29 result (2026-12-02, DESCRIPTIVE, no verdict): capacity
+
+`results/research/r29/summary.json` (199). The first run printed an infinite drag: 7-14 orders
+per book fell on days whose recorded amount was 0. Those orders are now counted
+(`orders_without_amount`) and left unpriced. Everything else was unchanged before the rerun.
+
+Square-root impact at Y = 1.0 (the upper bracket), as a drag in %/yr of equity, with the
+simulator's CAGR gap (avoid book minus plain sticky book, flat 5 bp slippage):
+
+| universe | capital | CAGR gap | drag, avoid / plain | extra drag of the avoid book | p95 participation (avoid) |
+|---|---:|---:|---|---:|---:|
+| W1000 | 1M | +2.23 | 0.04 / 0.01 | 0.02 | 0.02% |
+| W1000 | 10M | +2.80 | 0.15 / 0.05 | 0.10 | 0.19% |
+| W1000 | 100M | +2.69 | 0.49 / 0.16 | 0.33 | 1.9% |
+| W2000 | 1M | +3.10 | 0.09 / 0.04 | 0.05 | 0.05% |
+| W2000 | 10M | +3.66 | 0.34 / 0.14 | 0.20 | 0.53% |
+| W2000 | 100M | +3.72 | 1.08 / 0.45 | 0.63 | 5.3% |
+
+Reading:
+- Market impact does not bind below about 100M. At 100M on W2000 the avoid book's extra impact
+  is about a sixth of its CAGR gap, and 5.5% of its orders exceed 5% of the day's amount.
+- The binding cost at 1M is fixed: the gap is 0.5-0.6 points smaller at 1M than at 10M in both
+  universes. The minimum commission and lot rounding weigh on the avoid book's higher turnover
+  (about 1.5x the plain book's orders). This is post hoc and does not reopen H21g. It says the
+  1M constraint costs the candidate roughly a fifth of its edge.
+- Limitations:
+  - Participation is measured against the whole day's amount, while the simulator fills at the
+    close. A fill restricted to the closing auction would face a far smaller pool, so the 100M
+    rows are optimistic.
+  - Y is taken from studies of larger and more liquid markets.
+  - The 7-14 unpriced orders per book are ignored.
