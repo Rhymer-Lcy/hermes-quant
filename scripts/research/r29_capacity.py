@@ -147,10 +147,13 @@ def main():
                 L = pd.DataFrame(log, columns=["i", "j", "v"])
                 L["amt"] = amt[L["i"], L["j"]]
                 L["sig"] = sig[L["i"], L["j"]]
+                ok = L["amt"] > 0                # orders on a day with no recorded amount are counted, not priced
+                n_noamt = int((~ok).sum())
+                L = L[ok].copy()
                 L["part"] = L["v"] / L["amt"]
                 yrs = (eq.index[-1] - eq.index[0]).days / 365.25
                 avg_eq = float(eq.mean())
-                row = {"cagr": r12.stats(eq)["cagr"], "orders": len(L),
+                row = {"cagr": r12.stats(eq)["cagr"], "orders": len(L), "orders_without_amount": n_noamt,
                        "participation_median": float(L["part"].median()),
                        "participation_p95": float(L["part"].quantile(0.95)),
                        "share_orders_over_5pct": float((L["part"] > 0.05).mean()),
