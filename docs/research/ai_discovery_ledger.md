@@ -977,3 +977,40 @@ copy were removed. It is listed here so the search count stays complete.
    pages and once returned another code's rows (guarded and repaired; 24 series); the production
    union lake has three series truncated years before their CSI500 membership ends (sh.600141,
    sh.600392, sh.600151), left for the owner.
+
+## Cycle 4 (from 2026-12-02)
+
+Holdout rule, set before any W2000 data was examined: W2000 = ranks 1001-2000 of the same
+ordering that defines W1000 (non-HS300/CSI500 names, ST and ST proxy excluded, at least 240 bars,
+250-day mean free-float cap), 2018-09..2026-10. Its prices are pulled into `data/wide/daily/`
+(723 names beyond the W1000 lake, from Tencent and BaoStock). Until R21 is registered, the only
+operations on W2000 data are the pull and its integrity checks; no label, signal or book is
+computed on it. W2000 shares W1000's calendar, so a W2000 confirmation is a new-securities test,
+not a new-regime test; R21 reports how correlated the two universes' excess series are.
+
+Cycle 4 runs R20 (W1000 anatomy), R22 (W1000 constructions), R23 (residual GP on the discovery
+universe) and R25 (learning objectives on the discovery universe) as exploration; R21 registers
+what they select and confirms it once on W2000. Designs are in each script's docstring,
+committed before its first result was read.
+
+### R24 result (2026-12-02): the three truncated union series are BaoStock page loss
+
+`scripts/research/r24_lake_gaps.py`; repaired series in the worktree's `data/repair/daily/` only.
+sh.600141 (1,500 rows, ends 2021-03-03), sh.600392 (500 rows, ends 2017-01-18) and sh.600151
+(1,000 rows, ends 2019-02-12) all stop on a 500-row page boundary. A single guarded BaoStock
+session on 2026-12-02 returned 2,893 rows for each (2015-01-05..2026-11-30, every session of the
+calendar, longest gap 11 calendar days). On the stored overlap the re-pull is identical in every
+unadjusted field (volume, amount, turnover, PE-TTM, daily % change: maximum difference 0), with
+no stored date missing and no foreign rows; the forward-adjusted closes differ by a constant
+factor (1.0093, 1.0164, 1.0000), i.e. the series re-based on dividends since the original pull.
+Cause: lost later pages, not a suspension, delisting, code change or corporate action.
+
+Downstream impact: none of the three was ever an HS300 member, so the deployed strategy, its
+paper ledgers and the D5 shadow (HS300 universe) are unaffected. They removed 196 CSI500
+member-months (68, 118, 10) of 67,879 (0.29%); CSI500 equal-weight CAGR 2015-2026 4.13% stored
+vs 4.17% repaired, largest monthly difference 0.46 points (2026-06). R2/M4 training rows lost the
+same 0.29%. Proposed production repair (owner's decision, not done): replace the three files
+whole (a basis change rules out appending) and add the `bs_defect` length/foreign-row guard to
+the union ingest; the guard flags no other union series. A Tencent cross-check of the 2017-2026
+rows is pending (Tencent refused requests during the run).
+
