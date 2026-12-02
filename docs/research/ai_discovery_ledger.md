@@ -1080,3 +1080,21 @@ CAGR % / maxDD % / mean cash share % at 300k, 1M, 3M and 100M:
   EW at 100M 7.4%, -38%, 0.33. Some of the drawdown gap is cash (11-19% at 1M).
 - Below ~3M the 800-name book is mostly cash and is not a usable construction.
 
+### R25 result (2026-12-02, W1000 months, EXPLORATORY): learning objectives
+
+`scripts/research/r25_ml_objectives.py`; trained yearly on HS300/CSI500 members plus W1000 with 24
+features; W1000 2019-01..2026-10 is out of time but inside the training universe.
+
+| model | rank IC (t) | avoid %/yr (t) | 2022-2026 avoid (t) | minus M4 avoid (t) |
+|---|---|---|---|---|
+| M4 (R13, union only, 21 features) | 0.101 (6.65) | +3.25 (3.42) | +2.63 (1.98) | |
+| reg (LGBM, rank regression) | 0.107 (7.82) | +3.59 (3.82) | +3.46 (2.60) | +0.34 (1.19) |
+| cls (bottom-quintile classifier) | 0.107 (7.08) | +2.90 (2.64) | +2.59 (1.75) | -0.35 (-0.68) |
+| rank (lambdarank on quintiles) | -0.012 (-0.88) | +0.83 (1.52) | +0.77 (1.07) | -2.42 (-2.06) |
+| mlp (2x64, 5 seeds, GPU) | 0.108 (7.57) | +3.85 (3.78) | +3.46 (2.44) | +0.60 (1.75) |
+
+Adding small caps, ON20, ID20 and the R16 score to training helps a little and not
+significantly; the bottom-quintile classifier is no better than regression, and lambdarank,
+which optimises the top of the ranking, is useless for an exclusion that lives at the bottom.
+`reg` is carried into R21 (the simpler of the two best; reg and mlp differ by 0.26%/yr).
+
