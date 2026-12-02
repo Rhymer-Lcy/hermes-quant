@@ -1582,3 +1582,60 @@ Recommendations:
    observational column; do not add it to any book.
 4. Push production main (f3b1ac8) when the owner agrees. Until then the guard lives only in the
    local checkout.
+
+## Program closeout (2026-12-03)
+
+The owner accepted the cycle 5 results and closed the intensive research program. From here the
+work is evidence collection and maintenance; no cycle 6 is open.
+
+Final conclusions (verdicts above are unchanged; nothing is re-read):
+- The M4 avoid signal, the R16 formula and ON20 are real on W1000 and W2000 over 2019-2026. Both
+  universes share one calendar, so this is cross-sectional replication, not temporal
+  confirmation.
+- The capital-feasible candidate (sticky 200-name avoid book at 1M, H21g) FAILED, t 1.92.
+- New information sources added nothing that passes: corporate events (R27), the announcement
+  month (R28) and GP search (R23).
+- The deployed Hermes tiers and the CB line are unchanged. The 50/50 equity + CB mix remains the
+  best risk-adjusted line measured.
+
+Deployment status:
+- Production main f3b1ac8 (ingest integrity guard + 3-series repair) is pushed to origin/main.
+- Production strategies, ledgers, D1/D5, tiers and CB results are untouched by this program.
+- Research code lives only on `origin/research/ai-discovery`, which is never merged into main.
+
+Running, under frozen rules:
+- FWD-1: inception = the 2026-12-31 signals. December 2026 is a rehearsal and stays excluded.
+- R14: inception 2026-12-01.
+- Tasks: `hermes-research-fwd-capture` (16:15 Beijing) and `hermes-research-fwd-nightly`
+  (22:40). Production's `hermes-paper`, `hermes-cb-paper` and `hermes-if-accum` (minute bars)
+  continue unchanged.
+- Operational health is judged on its own terms, not on strategy returns:
+  - the capture log's coverage line (>= 98% of listed codes, >= 90% stamped that day);
+  - the nightly log's `rc=0`;
+  - backfill errors 0;
+  - `fwd_reconcile.py` agreement >= 99% on close, % change and amount whenever a BaoStock day
+    exists.
+- SUE is not wired into FWD-1. The event tables are pulled by hand, and adding an automated pull
+  for an observational column was judged unnecessary infrastructure. If it is ever recorded, it
+  stays observational and outside every book.
+
+Remaining limitations:
+- Every in-sample result shares the 2019-2026 calendar; the effective sample is about 93 months.
+- FWD-1 cannot confirm the candidate on any useful horizon (about 12 years for t 2).
+- The forward data channel depends on free endpoints:
+  - Tencent quotes;
+  - BaoStock, whose sessions misbehave after network errors and whose dividend factors can land
+    late;
+  - Eastmoney push2, which refuses this machine.
+- R29's impact estimates use whole-day amounts against close fills, and borrowed Y values.
+
+Conditions that would justify reopening research (each needs a new registration):
+1. About 3 years of FWD-1 signal records whose avoid excess and IC stay near the historical
+   levels (IC about 0.11). This would be the first temporal evidence.
+2. A collapse in the forward signal records, for example IC at or below 0 over 12 or more months.
+   This is a reason to investigate, not to retune.
+3. A capital decision at 3-10M, where R29 shows that fixed costs stop eating the edge.
+4. A genuinely new, point-in-time data source that is not a re-cut of prices, volumes or the
+   Eastmoney event tables. Examples: paid fundamentals with as-reported vintages, or order-book
+   data (purchases need the owner's approval).
+5. A defect found in a frozen pipeline, handled as a repair with the verdict history kept.
