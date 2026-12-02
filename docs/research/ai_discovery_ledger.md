@@ -1411,3 +1411,29 @@ no Holm adjustment with it.
 Caveat: A-share reporting deadlines cluster in April, August and October, so ANN varies mostly
 by timing inside those windows; months with almost everyone or almost no one flagged carry little
 information.
+
+### R27 result (2026-12-02): FAIL, no event signal passes Holm
+
+`scripts/research/r27_event_signals.py`; 93 month-ends 2019-01..2026-09, 185,479 W1000+W2000 rows.
+Event tables: earnings 357,171 rows (224,320 A-share), preannouncements 191,489, unlocks 31,947,
+major-holder trades 147,679, buyback plans 5,987.
+
+| signal | rows with a record | FM t (controls) | W1000 / W2000 t | no controls | Holm p |
+|---|---:|---:|---|---:|---:|
+| SUE | 81% | +2.11 | +2.23 / +1.70 | +1.67 | 0.088 |
+| PRE (preannounced growth) | 31% | +0.89 | +1.21 / +0.87 | +0.78 | 0.375 |
+| UNLOCK (oriented: less unlock = better) | 3% | +1.93 | +0.62 / +2.63 | +1.60 | 0.108 |
+| HOLD (net holder buying) | 20% | -0.35 | -1.21 / +0.58 | +0.97 | 0.635 |
+| BUYBACK | 3% | +1.78 | +1.93 / +0.95 | +2.07 | 0.114 |
+
+No signal clears the registered bar (t >= 2 and Holm p <= 0.05). SUE comes closest: earnings
+surprise points the right way, with the M4/R16/ON20 controls in place, but it is not significant
+after the five-way adjustment. Preannounced growth carries nothing beyond the controls in small
+caps. The unlock and buyback signals touch only 3% of rows, so their tests have little power.
+Secondary, gross: dropping each signal's worst 10% on top of the M4 avoid changes it by -0.08 to
++0.09%/yr. The +0.09 for unlocks has t 3.42 but is economically negligible.
+
+Reading: the public corporate-event calendar adds little to what the price, volume and valuation
+signals already capture in these universes. PEAD-style drift (SUE) is the only candidate. The
+power analysis behind the registered bar would need it either confirmed in a new period or used
+inside a combined model, not as a stand-alone sleeve.
