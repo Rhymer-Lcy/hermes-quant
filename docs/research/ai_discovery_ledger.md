@@ -1391,3 +1391,23 @@ Limitations stated in advance:
 - The unlock table is the vendor's current view of schedules (IPO and placement lock-ups are
   fixed at issue).
 - W1000/W2000 share the 2019-2026 calendar already used by every cycle 4 test.
+
+### R28 registration (2026-12-02, before the data are pulled): the announcement-month premium
+
+Stocks earn more in months in which they are scheduled to report (Frazzini and Lamont 2007;
+Barber, De George, Lehavy and Trueman 2013, across 32 countries). The proposed mechanisms are
+attention-driven buying around a scheduled event and compensation for announcement risk.
+
+Data: Eastmoney's scheduled report dates (`RPT_PUBLIC_BS_APPOIN`), with FIRST_APPOINT_DATE and
+the timestamp at which the schedule was published.
+
+Signal: at each month-end t, ANN = 1 if a report's first scheduled date falls in (t, next
+month-end] and the schedule was published by t's close; otherwise 0. Same months, universe,
+labels and controls as R27, with ANN entered as 0/1.
+
+Primary: Fama-MacBeth coefficient > 0, NW t >= 2. It is a separate family from R27, so it gets
+no Holm adjustment with it.
+
+Caveat: A-share reporting deadlines cluster in April, August and October, so ANN varies mostly
+by timing inside those windows; months with almost everyone or almost no one flagged carry little
+information.
