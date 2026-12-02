@@ -1492,5 +1492,6 @@ wrong.
 
 P/B: 314 codes differ by more than 1% (median 2%), consistent with a different book-equity
 period. The book-to-price feature is read on month-ends only. Month-ends come from the BaoStock
-backfill, which the lake prefers to the snapshot, and readiness requires BaoStock's P/S on t. So
-the Tencent P/B never reaches a signal.
+backfill of every listed code, which the lake prefers to the snapshot. The Tencent P/B therefore
+reaches a signal only for a code whose BaoStock month-end row is missing. Readiness requires P/S
+on t for at least half the names, which bounds this but does not exclude it.
