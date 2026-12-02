@@ -30,10 +30,14 @@ def tx_bars(path: Path) -> pd.DataFrame:
     s = s[s["stamp"].astype(str).str[:8] == day.strftime("%Y%m%d")]
     traded = (s["volume_lots"] > 0) & (s["open"] > 0) & (s["close"] > 0)
     s = s[traded]
+    # Tencent reports STAR-market (sh.688/sh.689) volume in shares and every other board in lots of
+    # 100 (reconciled against BaoStock on 2026-12-02: ratio 100.0 on 615 of 615 STAR names, 1.0 elsewhere)
+    star = s["code"].str.startswith(("sh.688", "sh.689")).to_numpy()
     return pd.DataFrame({
         "date": day, "code": s["code"], "open": s["open"], "high": s["high"], "low": s["low"],
         "close": s["close"], "preclose": s["preclose"], "pct": s["pct"],
-        "volume": s["volume_lots"] * 100.0, "amount": s["amount_wan"] * 1e4, "turn": s["turn"],
+        "volume": s["volume_lots"] * np.where(star, 1.0, 100.0), "amount": s["amount_wan"] * 1e4,
+        "turn": s["turn"],
         "peTTM": s["pe"], "pbMRQ": s["pb"], "psTTM": np.nan, "pcfNcfTTM": np.nan,
         "isST": s["name"].astype(str).str.contains("ST").astype(float), "src": "tx"})
 
