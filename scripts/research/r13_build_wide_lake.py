@@ -259,10 +259,11 @@ def fetch(code: str) -> pd.DataFrame:
     return h[h["date"] <= pd.Timestamp("2026-11-30")]
 
 
-def pull(k: int, n: int):
+def pull(k: int, n: int, listfile: str | None = None):
+    """listfile: a code list under data/wide/ (R20 uses candidates_w2000.parquet)."""
     out = WIDE / "daily"
     out.mkdir(parents=True, exist_ok=True)
-    src = WIDE / ("candidates.parquet" if (WIDE / "candidates.parquet").exists() else "codes.parquet")
+    src = WIDE / (listfile or ("candidates.parquet" if (WIDE / "candidates.parquet").exists() else "codes.parquet"))
     codes = pd.read_parquet(src)["code"].tolist()[k::n]
     todo = [c for c in codes if not (out / f"{c.replace('.', '_')}.parquet").exists()]
     print(f"shard {k}/{n}: {len(codes)} codes, {len(todo)} to pull", flush=True)
@@ -307,4 +308,4 @@ if __name__ == "__main__":
      "valuation": lambda: pull_valuation(), "candidates": lambda: candidates(),
      "delisted": lambda: pull_delisted(),
      "bscand": lambda: pull_delisted(pd.read_parquet(WIDE / "candidates.parquet")["code"].tolist()[::-1]),
-     "pull": lambda: pull(int(sys.argv[2]), int(sys.argv[3]))}[sys.argv[1]]()
+     "pull": lambda: pull(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else None)}[sys.argv[1]]()
