@@ -1014,3 +1014,39 @@ whole (a basis change rules out appending) and add the `bs_defect` length/foreig
 the union ingest; the guard flags no other union series. A Tencent cross-check of the 2017-2026
 rows is pending (Tencent refused requests during the run).
 
+### R20 result (2026-12-02, W1000, EXPLORATORY): how the three signals relate
+
+`scripts/research/r20_signal_anatomy.py`, 93 month-ends 2019-01..2026-09, gross label returns.
+
+- Overlap: monthly Spearman m4-gp 0.53, m4-on 0.12, gp-on 0.12; bottom-quintile Jaccard 0.33,
+  0.21, 0.21. Fama-MacBeth with the 21 R2 features: m4 t 1.49 (it is a function of them), gp
+  3.57, on 3.78; all three plus the 21 features: gp 3.38, on 3.42. The R16 formula and ON20 carry
+  separate information beyond the features and each other.
+- Avoid (equal weight minus bottom 20%), %/yr (NW t): m4 +3.25 (3.42), gp +2.52 (3.68), on +1.79
+  (4.05), mean rank of the three +2.94 (3.69), drop if in two of three bottoms +2.84 (4.40), drop
+  if in either m4 or gp bottom +4.13 (3.34). Wider exclusions earn more with lower t (m4 bottom
+  10/30/40%: +2.30/+3.94/+4.31). The ensemble trades mean for lower tracking error; it does not
+  beat m4 alone on mean.
+- Decomposition: the avoid excess has no market beta (-0.05). On ten W1000 characteristic
+  long-short returns (R^2 0.86) m4's alpha falls from 3.9% to 1.2%/yr (t 2.76), loading on
+  12-1 momentum (+), 20-day reversal (short recent winners), low turnover and beta; the ensemble
+  keeps 1.5% (t 3.49). The R16 top-200 book is a low-beta book (beta -0.28 to W1000 EW) and a
+  low-volatility tilt (vol20 loading -0.46); alpha after both 4.6% (t 3.6). None of the ten
+  characteristic returns is itself significant inside W1000 (|t| < 1.8).
+- Industry: industry-neutral m4 avoid +2.83%/yr (t 3.94); the avoid set over-weights IT services
+  (+5.5 points) and electronics (+5.1) and under-weights transport, utilities, chemicals and
+  wholesale/retail (-2.0 to -1.0).
+- State: m4 avoid +6.4%/yr in down months (t 3.87) and +0.7% in up months (t 0.46); +4.2% in
+  2019-2021 and +2.6% (t 1.98) in 2022-2026; GP and ON are steadier across periods. Inside W1000
+  the avoid works in every size tercile and best in the largest (t 3.87), so "small caps" is a
+  between-universe statement (HS300/CSI500 fail, W1000 passes), not a within-universe one.
+- Mechanism: the avoided names have high turnover (rank 0.79 vs 0.43), turnover instability,
+  volatility and MAX, recent gains (r20 0.64) and low earnings yield (0.35); they are more liquid,
+  not less (Amihud 0.33). Next month they have 2.3x the limit-down days (0.27 vs 0.12), 2.5x the
+  share of -20% months (8.1% vs 3.3%), a fatter right tail too (p90 +20.4% vs +17.1%), a median
+  of -2.6% vs -0.3%; ST within 12 months 5.4% vs 4.3%, disappearance no different. This reads as
+  speculative, attention-driven overpricing that unwinds in sell-offs (lottery demand), not
+  distress.
+- Decay: month t's avoid set still earns +2.0%/yr in month t+1 (t 2.37), +1.4% (1.82) at t+2;
+  51% of the set persists month to month, so slower rebalancing is affordable.
+
