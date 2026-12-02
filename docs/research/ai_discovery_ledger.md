@@ -889,3 +889,10 @@ this out-of-universe test; the book's 12.8% tracking error says it is a strong l
 its excess needs a beta and size decomposition before any implementation reading; and the score's
 overlap with R13b's avoid set has not been measured.
 
+### R13d (registered 2026-12-02 before the run; DESCRIPTIVE, no verdict): capital frontier of the R13b book
+
+`scripts/research/r13d_capital_frontier.py`: R13's W1000 and stored M4 predictions, 2019-01..
+2026-10, capitals 1M / 5M / 20M / 100M, R12 simulator. Books: EW (1,000), AV (the 800 kept, =
+R13b), S100 / S200 (largest by 250-day mean float cap) and S100_AV / S200_AV (largest among the
+kept). The 100M AV and EW curves must reproduce R13's stored curves exactly or the run stops.
+Reported: CAGR, maxDD, paired AV-EW and S{k}_AV-S{k} excess at each capital.
