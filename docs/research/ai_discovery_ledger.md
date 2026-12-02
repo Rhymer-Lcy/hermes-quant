@@ -1190,3 +1190,41 @@ the expected signature of a search that fits the 2016-2021 small-cap value-and-t
 interaction; GP here found nothing beyond R16's formula. Lesson for any later search: a coverage
 rule that voids whole series makes the fitness depend on data availability, and residualising
 on a characteristic's rank leaves its nonlinear interactions free for the search to exploit.
+
+### R21 result (2026-12-02, W2000, run once): five of six testable hypotheses confirmed; H21g FAIL
+
+Pre-test checks passed: W1000 rebuilt from the expanded lake equals R13's in every month and is
+disjoint from W2000; M4 rebuilt reproduces R13's stored predictions (minimum monthly Spearman
+0.9999998). W2000: 1,000 names every month, 3,290 distinct, 11.7% of rows from names that were
+in the HS300/CSI500 union lake at some time. Books 2019-02-01..2026-11-30, 100M unless stated.
+
+| hypothesis | estimate | NW t | Holm p (one-sided) | verdict |
+|---|---|---:|---:|---|
+| H21a M4 avoid over W2000 EW | +4.66%/yr, TE 2.75%, 8 of 8 years | 6.34 | < 0.0001 | PASS |
+| H21b R16 formula, FM with 21 features | coefficient +0.0122 | 3.46 | 0.0005 | PASS |
+| H21c ON20, FM with nine controls | coefficient +0.0111 | 5.27 | < 0.0001 | PASS |
+| H21d R23 combined score | no formula frozen | - | - | not testable |
+| H21e ensemble avoid over W2000 EW | +4.19%/yr, TE 2.33% | 6.69 | < 0.0001 | PASS |
+| H21f R25 reg avoid over W2000 EW | +4.74%/yr, TE 2.70% | 6.81 | < 0.0001 | PASS |
+| H21g R200_AV_sticky over R200_sticky, 1M | +2.61%/yr, TE 4.60%, 6 of 8 years | 1.92 | 0.027 | FAIL (t < 2) |
+
+Descriptive:
+- W2000 equal weight 10.6% CAGR (maxDD -34.9%), M4 avoid 15.8% (-32.2%), ensemble 15.3%, R25
+  16.0%; CSI2000 price index 7.5% and CSI1000 total return 5.5% over the same span. Rank IC of M4
+  on W2000 0.115. Yearly M4 avoid excess: +4.1, +6.5, +4.7, +5.5, +3.6, +4.3, +3.0, +5.0%.
+- R25 minus M4: +0.09%/yr (t 0.26). Training on small caps and three more features adds nothing
+  out of universe; the ensemble lowers tracking error (2.33% vs 2.75%) at a lower mean.
+- Down months +6.5%/yr (t 5.18), up months +3.1% (t 3.32): on W2000 the avoid also pays when the
+  market rises.
+- Sticky pair, CAGR / maxDD: 300k 12.3% / -24.7% vs 9.8% / -24.5%; 1M 15.4% / -29.1% vs 12.3% /
+  -30.2%; 3M 16.3% / -29.8% vs 12.6% / -31.7% (a CAGR gap of 3.6 points at 3M; against funded
+  W2000 EW the sticky avoid book is +4.0%/yr at 1M, t 2.44, and +4.8% at 3M, t 3.21).
+- Shared-calendar dependence: the monthly W2000 and W1000 M4 avoid excess correlate 0.88. The two
+  confirmations are largely one draw of 2019-2026 market states applied to two sets of names; they
+  show the effect is not specific to W1000's names, not that it persists into a new period.
+
+Reading: the avoid signal (R2's model, its R25 variant and the ensemble), the R16 formula and the
+overnight direction all hold on a second, smaller universe the analyses never touched, with
+larger effects than on W1000. The registered capital-feasible test (H21g) just misses: at 1M the
+avoid rule adds about 2.6%/yr inside a sticky 200-name book, but the drift between two sticky
+books leaves TE of 4.6% and t 1.92. It stays a candidate, to be judged on forward data.
