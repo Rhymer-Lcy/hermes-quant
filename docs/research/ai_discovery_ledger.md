@@ -1159,3 +1159,34 @@ and W1000 monthly M4 avoid excess (shared-calendar dependence); down- vs up-mont
 Reading rule: W2000 is new securities on the W1000 calendar. A pass is evidence that the effects
 are not specific to W1000's names; it is not evidence that they persist in a new period, and the
 W1000-W2000 excess correlation is reported to show how much of the two tests is one draw.
+
+R21 selftest (W1000 in place of W2000, before W2000 was synchronised to 199): M4 rebuilt with
+minimum monthly Spearman 1.000000 against R13's stored predictions; the M4 avoid and EW curves
+equal R13's (maximum relative gap 0.0); the sticky pair at 1M equals R22's (+2.09%/yr, t 1.69).
+
+### R23 result (2026-12-02, discovery universe): FAIL, no formula survives validation
+
+`scripts/research/r23_gp_residual.py` on 199: four independent populations, 69,439 evaluations
+(66,259 distinct formulas). Search history across R16 and R23: 17,421 + 69,439 evaluations. Each
+seed's best had a training t of 8.3-8.9 against the residual of the 21 features, the R16 score
+and ON20; three of the four bests are combinations of earnings yield, size and turnover (two of
+them correlate 0.96), the fourth a size x turnover / turnover-return-correlation term. The
+diversity filter (|corr| < 0.7 with each other, the R16 score and ON20) kept only 6 of the top
+400 candidates.
+
+As registered, the final set is empty: five of the six received a validation t of exactly 0.
+Cause, measured: the scoring rule inherited from R16 voids a formula's whole series when any
+month has under 80% coverage; earnings yield is undefined for loss-makers, whose share in the
+discovery universe rose (earnings-yield coverage median 0.91 in training, 0.85 in validation),
+and two validation months sat at 78.8%.
+
+R23b (added after the cause was found, before any W2000 computation; the W2000 columns pulled
+in the meantime are dropped so the panels match R23's, which the identical training t values
+confirm): the same six candidates, skipping a month below 80% coverage instead of voiding the
+series, selection rule otherwise unchanged. Validation t (training sign in brackets): -1.59 (-),
+-1.08 (-), +0.89 (+), -1.96 (-), +1.41 (+), +1.33 (+). None reaches |t| >= 2, so the final set is
+still empty and H21d is not testable. A training t of 8-9 collapsing to under 2 out of sample is
+the expected signature of a search that fits the 2016-2021 small-cap value-and-turnover
+interaction; GP here found nothing beyond R16's formula. Lesson for any later search: a coverage
+rule that voids whole series makes the fitness depend on data availability, and residualising
+on a characteristic's rank leaves its nonlinear interactions free for the search to exploit.
