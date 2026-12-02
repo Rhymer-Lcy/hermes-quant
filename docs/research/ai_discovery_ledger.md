@@ -1437,3 +1437,21 @@ Reading: the public corporate-event calendar adds little to what the price, volu
 signals already capture in these universes. PEAD-style drift (SUE) is the only candidate. The
 power analysis behind the registered bar would need it either confirmed in a new period or used
 inside a combined model, not as a stand-alone sleeve.
+
+### R28 result (2026-12-02): FAIL
+
+`scripts/research/r28_announcement_month.py`. Scheduled report dates covered 40 report periods
+(Eastmoney, 2016-03..2026-09). Over 93 months, 20.5% of W1000+W2000 rows were flagged on
+average, concentrated by calendar month: March signals 71%, July 91%, September 40%, and under
+7% in eight other months. Only 30 months had between 10% and 90% of rows flagged.
+
+| test | estimate | NW t |
+|---|---|---:|
+| FM coefficient on ANN with controls (registered) | +0.0036/month | 1.79 |
+| same, controls, informative months only | about 0 | -0.00 |
+| FM coefficient without controls | +0.0023/month | 1.10 |
+| raw spread, flagged minus not flagged | +0.27%/month | 0.84 |
+
+The announcement-month premium documented abroad does not show here. In the months that
+separate scheduled from unscheduled names, the coefficient is zero, so the 1.79 comes from
+calendar months, not from the event.
