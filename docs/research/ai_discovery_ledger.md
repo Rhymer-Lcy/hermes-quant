@@ -896,3 +896,46 @@ overlap with R13b's avoid set has not been measured.
 R13b), S100 / S200 (largest by 250-day mean float cap) and S100_AV / S200_AV (largest among the
 kept). The 100M AV and EW curves must reproduce R13's stored curves exactly or the run stops.
 Reported: CAGR, maxDD, paired AV-EW and S{k}_AV-S{k} excess at each capital.
+
+### R13d result (run 2026-12-02 on 199, 94 month-ends 2019-01..2026-10): descriptive
+
+Reproduction: the 100M AV and EW curves equal R13's stored curves (maximum relative gap 0.0).
+
+Paired excess of the avoid version over the same construction without exclusion, %/yr (NW t,
+years positive of 8):
+
+| pair | 1M | 5M | 20M | 100M |
+|---|---:|---:|---:|---:|
+| AV - EW (800 vs 1,000 names) | +1.57 (1.89, 5) | +3.36 (4.54, 8) | +3.29 (3.77, 8) | +3.25 (3.48, 8) |
+| S100_AV - S100 | +1.51 (1.47, 6) | +2.07 (1.72, 7) | +1.91 (1.47, 6) | +2.06 (1.53, 7) |
+| S200_AV - S200 | +2.40 (2.95, 8) | +2.59 (2.48, 8) | +2.71 (2.41, 8) | +2.77 (2.39, 8) |
+
+CAGR / maxDD, %:
+
+| book | 1M | 5M | 20M | 100M |
+|---|---:|---:|---:|---:|
+| EW | 5.0 / -14.1 | 6.9 / -29.9 | 7.3 / -35.9 | 7.4 / -37.6 |
+| AV | 6.5 / -18.1 | 10.3 / -29.1 | 10.9 / -31.5 | 11.0 / -32.2 |
+| S100 | 5.0 / -37.0 | 4.5 / -45.6 | 4.2 / -47.2 | 4.1 / -47.7 |
+| S100_AV | 6.6 / -37.4 | 6.7 / -42.8 | 6.4 / -44.2 | 6.5 / -44.4 |
+| S200 | 4.5 / -31.3 | 4.8 / -42.6 | 4.5 / -45.1 | 4.4 / -45.9 |
+| S200_AV | 6.9 / -30.3 | 7.6 / -38.7 | 7.5 / -40.8 | 7.6 / -41.4 |
+
+Reading:
+- The full 800-name book holds its excess from 5M up (t 3.5-4.5, 8 of 8 years). At 1M it is not a
+  faithful book: the simulator floors each order to 100-share lots, and a 1,000-CNY (EW) or
+  1,250-CNY (AV) target buys a lot only when the price is at most about 10-12.5 CNY, so both books
+  hold cash (EW maxDD -14% at 1M against -38% at 100M). The invested share was not measured. At 5M
+  the two books still differ in how many lots they can fill (5,000 against 6,250 CNY a name), the
+  same confound R12 described, so the 5M t of 4.54 should not be read as stronger than 100M's.
+- The 200-name version is the implementable one at small capital: S200_AV beats S200 at every
+  capital, 8 of 8 years, t 2.4-3.0, including 1M, where both books face the same lot constraint
+  (5,000 CNY a name). In absolute terms it mainly repairs the large end of W1000, which lagged W1000
+  equal weight in this period (S200 4.4-4.8% at every capital, EW 6.9-7.4% from 5M), and it keeps that end's
+  deeper drawdowns (-30% to -41%).
+- S100: about +2%/yr but t 1.5-1.7. The avoid rule swaps on average 18.3 of the 100 largest names
+  each month.
+- No verdict: 3 pairs x 4 capitals were looked at, no capital or book was preferred in advance, and
+  the S200 and S100 constructions were not registered as tests. The S200_AV reading is a hypothesis
+  for a registered test on unseen data or a forward record.
+
