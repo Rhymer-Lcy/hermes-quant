@@ -1130,3 +1130,32 @@ W1000 books, with February 2019 (+20% for small caps); it was corrected before a
   diversifier, and the existing equity + CB allocation is still the best risk-adjusted line.
   Mixes are rebalanced monthly without transfer costs (about 0.1%/yr at R14's 0.15%).
 
+### R21 registration (2026-12-02, before any W2000 label, signal or book is computed)
+
+`scripts/research/r21_w2000_confirm.py`. W2000 and the months are defined in the cycle 4 holdout
+rule; tests use month-ends 2019-01..2026-10 and the R12 simulator. Before testing, the script
+stops unless (1) W1000 rebuilt from the expanded lake equals R13's W1000 in every month and is
+disjoint from W2000, and (2) M4 rebuilt with R13's recipe reproduces R13's stored W1000
+predictions (Spearman >= 0.9999 every month). A `selftest` mode runs the identical pipeline on
+W1000 and must reproduce R13b's curves; it is run first.
+
+Hypotheses (pass: NW t >= 2 with the stated sign; Holm-adjusted one-sided p over all seven is
+reported alongside, and a claim of confirmation at family level needs Holm p <= 0.05):
+- H21a: M4 avoid book (W2000 equal weight minus M4's predicted-worst 20%) over W2000 equal weight
+  at 100M (R13b's construction).
+- H21b: the R16 formula, Fama-MacBeth coefficient > 0, controls the 21 R2 features.
+- H21c: ON20, Fama-MacBeth coefficient > 0, controls R13a's nine.
+- H21d: the R23 combined score, as frozen in `results/research/r23/formulas.json` by R23's own
+  procedure, Fama-MacBeth coefficient > 0, controls the 21 features, the R16 score and ON20. If
+  R23 freezes no formula, H21d is recorded as not testable.
+- H21e: the ensemble (mean within-month rank of M4, the R16 score and ON20; drop its bottom 20%)
+  over W2000 equal weight at 100M.
+- H21f: R25's `reg` model (2019-2026 yearly models, applied to W2000 with features ranked within
+  W2000) avoid book over W2000 equal weight at 100M.
+- H21g: R200_AV_sticky over R200_sticky at 1M (R22's sticky representative 200, M4 avoid).
+Descriptive, no verdict: R25 minus M4; the sticky pair at 300k and 3M; each book against funded
+W2000 EW at 100M; CSI2000 and CSI1000 index CAGR over the same span; correlation between the W2000
+and W1000 monthly M4 avoid excess (shared-calendar dependence); down- vs up-month split.
+Reading rule: W2000 is new securities on the W1000 calendar. A pass is evidence that the effects
+are not specific to W1000's names; it is not evidence that they persist in a new period, and the
+W1000-W2000 excess correlation is reported to show how much of the two tests is one draw.
