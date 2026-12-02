@@ -2,7 +2,7 @@
 
     python scripts/research/r4_kronos.py run <model: small|base> <gpu> <shard> <nshards>
     python scripts/research/r4_kronos.py collect
-Run from the repo root on 199; KRONOS_DIR points at the cloned Kronos repo + weights.
+Run from the repo root on the GPU host; KRONOS_DIR points at the cloned Kronos repo + weights.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from hermes.data.lake import load_close_panel
 from hermes.paths import RESULTS_DIR
 from hermes.research.ml import eq_panel as ep
 
-KRONOS_DIR = os.environ.get("KRONOS_DIR", "/home/ubuntu/lcy/hermes-research/kronos")
+KRONOS_DIR = os.environ.get("KRONOS_DIR", "kronos")
 OUT = RESULTS_DIR / "research" / "r4"
 FIRST, LAST = pd.Timestamp("2024-09-30"), pd.Timestamp("2026-10-30")
 LOOKBACK, HORIZON, SAMPLES = 400, 22, 5
