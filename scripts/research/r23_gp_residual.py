@@ -206,7 +206,12 @@ def score_series_skip(v: pd.DataFrame, blocks) -> np.ndarray:
 
 def revalidate():
     """R23b: the six candidates R23's diversity filter kept, revalidated with month skipping;
-    selection rule otherwise unchanged (training sign, |validation t| >= 2, at most 5)."""
+    selection rule otherwise unchanged (training sign, |validation t| >= 2, at most 5). The W2000
+    names pulled after R23 ran are dropped from the panels, so cross-sectional ranks inside the
+    formulas see the same columns as in R23."""
+    w2000 = set(pd.read_parquet(r13.WIDE / "candidates_w2000.parquet")["code"])
+    load = r13.load_all
+    r13.load_all = lambda: {k: v.drop(columns=[c for c in v.columns if c in w2000]) for k, v in load().items()}
     init_worker()
     res = json.loads((OUT / "formulas.json").read_text(encoding="utf-8"))
     rows = []
