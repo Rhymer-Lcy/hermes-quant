@@ -1228,3 +1228,16 @@ overnight direction all hold on a second, smaller universe the analyses never to
 larger effects than on W1000. The registered capital-feasible test (H21g) just misses: at 1M the
 avoid rule adds about 2.6%/yr inside a sticky 200-name book, but the drift between two sticky
 books leaves TE of 4.6% and t 1.92. It stays a candidate, to be judged on forward data.
+
+### Vendor check (2026-12-02, after R21; descriptive)
+
+The R24 Tencent cross-check, run once Tencent answered again, found that Tencent's
+forward-adjusted closes are not exchange-consistent for two of the three names: against
+BaoStock's exchange daily % change, BaoStock's own adjusted returns differ by 0 on every day, while
+Tencent's differ by a median 0.25% (sh.600141; 69% of days above 0.1%, maximum 7.9%) and 0.08%
+(sh.600392); sh.600151 agrees. Tencent supplies about half of the wide-lake rows (W2000: 49.8%),
+so the R21 effects were split by vendor, label-based and gross: M4 avoid +5.1%/yr (t 6.63) on the
+BaoStock-sourced half and +4.7% (t 6.19) on the Tencent half; rank IC of ON20 t 4.27 vs 4.45, of
+the R16 formula t 12.5 vs 10.6. The confirmations do not depend on the Tencent adjustment; the
+Tencent half is noisier, not different. The vendors are not split at random (BaoStock holds the
+delisted names and one end of the code-ordered pull list).
