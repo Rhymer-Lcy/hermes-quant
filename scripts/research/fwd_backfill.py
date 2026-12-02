@@ -62,36 +62,43 @@ def main(start: str, end: str, codes_file: str | None = None) -> int:
     out = FWD / "bs" / f"{start}_{end}"
     parts = out / "parts"
     parts.mkdir(parents=True, exist_ok=True)
-    todo = [c for c in codes if not (parts / f"{c.replace('.', '_')}.parquet").exists()]
-    print(f"backfill {start}..{end}: {len(codes)} codes, {len(todo)} to pull", flush=True)
-    err, i = [], 0
-    while i < len(todo):
-        while production_busy():
-            time.sleep(120)
-        bs.login()
-        try:
-            cal = rows(bs.query_trade_dates(start_date=start, end_date=end))
-            days = set(cal.loc[cal["is_trading_day"] == "1", "calendar_date"])
-            while i < len(todo):
-                if i % 50 == 0 and production_busy():
-                    break
-                c = todo[i]
-                try:
-                    df = rows(bs.query_history_k_data_plus(c, FIELDS, start_date=start, end_date=end,
-                                                           frequency="d", adjustflag="3"))
-                    if not df.empty:
-                        if (df["code"] != c).any():
-                            raise RuntimeError("foreign rows")
-                        if df["date"].duplicated().any() or not set(df["date"]) <= days:
-                            raise RuntimeError("dates outside the trading calendar")
-                    df.to_parquet(parts / f"{c.replace('.', '_')}.parquet", index=False)
-                except Exception as exc:  # noqa: BLE001
-                    err.append((c, str(exc)[:80]))
-                i += 1
-                if i % 100 == 0:
-                    print(f"  {i}/{len(todo)} errors {len(err)} {datetime.now(BJ):%H:%M}", flush=True)
-        finally:
-            bs.logout()
+    missing = [c for c in codes if not (parts / f"{c.replace('.', '_')}.parquet").exists()]
+    print(f"backfill {start}..{end}: {len(codes)} codes, {len(missing)} to pull", flush=True)
+    err: list = []
+    for _ in range(3):                   # codes that failed are retried in a fresh session
+        todo = [c for c in codes if not (parts / f"{c.replace('.', '_')}.parquet").exists()]
+        if not todo:
+            break
+        err, i = [], 0
+        while i < len(todo):
+            while production_busy():
+                time.sleep(120)
+            bs.login()
+            try:
+                cal = rows(bs.query_trade_dates(start_date=start, end_date=end))
+                days = set(cal.loc[cal["is_trading_day"] == "1", "calendar_date"])
+                while i < len(todo):
+                    if i % 50 == 0 and production_busy():
+                        break
+                    c = todo[i]
+                    try:
+                        df = rows(bs.query_history_k_data_plus(c, FIELDS, start_date=start, end_date=end,
+                                                               frequency="d", adjustflag="3"))
+                        if not df.empty:
+                            if (df["code"] != c).any():
+                                raise RuntimeError("foreign rows")
+                            if df["date"].duplicated().any() or not set(df["date"]) <= days:
+                                raise RuntimeError("dates outside the trading calendar")
+                        df.to_parquet(parts / f"{c.replace('.', '_')}.parquet", index=False)
+                    except Exception as exc:  # noqa: BLE001
+                        err.append((c, str(exc)[:80]))
+                        i += 1
+                        break                    # a failed call can desynchronise the session: log in again
+                    i += 1
+                    if i % 100 == 0:
+                        print(f"  {i}/{len(todo)} errors {len(err)} {datetime.now(BJ):%H:%M}", flush=True)
+            finally:
+                bs.logout()
     frames = [pd.read_parquet(p) for p in sorted(parts.glob("*.parquet"))]
     allb = pd.concat([f for f in frames if not f.empty], ignore_index=True)
     allb.to_parquet(out / "bars.parquet", index=False)
