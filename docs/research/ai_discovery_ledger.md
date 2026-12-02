@@ -1241,3 +1241,43 @@ BaoStock-sourced half and +4.7% (t 6.19) on the Tencent half; rank IC of ON20 t 
 the R16 formula t 12.5 vs 10.6. The confirmations do not depend on the Tencent adjustment; the
 Tencent half is noisier, not different. The vendors are not split at random (BaoStock holds the
 delisted names and one end of the code-ordered pull list).
+
+## Cycle 4 summary (2026-12-02)
+
+1. **Out-of-universe confirmation, second time (R21, W2000, registered and run once).** The R2
+   model's avoid book (+4.7%/yr over W2000 equal weight, t 6.34, 8 of 8 years), the R16 formula
+   (FM t 3.46), ON20 (FM t 5.27), the ensemble (t 6.69) and the R25 small-cap-trained model
+   (t 6.81) all pass; Holm-adjusted p < 0.001. The effects hold on both data vendors. Caveat that
+   bounds all of it: W2000's and W1000's monthly avoid excess correlate 0.88, so this is the same
+   2019-2026 calendar on new names, not a new period.
+2. **What the signals are (R20).** M4 and the R16 formula overlap (rank corr 0.53); ON20 is nearly
+   independent. All three avoid speculative, high-turnover recent winners; next month those names
+   have 2.3x the limit-down days. On W1000 the excess comes in down months (+6.4%/yr vs +0.7% in
+   up months), is industry-neutral and has no market beta; about two-thirds of M4's avoid excess
+   is spanned by within-universe reversal, momentum and turnover returns (alpha 1.2%/yr left,
+   t 2.76). The effect is absent inside HS300/CSI500 (R7c) and present below them.
+3. **More model capacity does not help.** Training on small caps with three more features (R25)
+   adds +0.3%/yr on W1000 and +0.1%/yr on W2000 (t 0.26); classification and lambdarank are
+   worse. The second GP search (R23, 69,439 evaluations) found formulas with training t 8-9 that
+   all failed validation, once through an inherited coverage rule and again (R23b) on the merits.
+4. **Capital (R22, R26).** The 800-name book needs about 3M. Sticky representative sampling
+   (keep names while they stay eligible) is the usable small-capital form: turnover about 1.3x a
+   year. At 1M on W1000 the sticky 100-name avoid book earned 10.0%/yr (-27% maxDD); on W2000 the
+   sticky 200-name avoid book 15.4%. Its registered edge over the plain sticky book at 1M failed
+   narrowly on W2000 (+2.6%/yr, t 1.92). The deployed HS300 tiers are faithful from 30k and earned
+   6.9%/yr 2019-02..2026-06 with half the CSI300's beta; the frozen CB line and the 50/50
+   equity + CB mix (Sharpe 0.87, maxDD -10%) remain the best risk-adjusted lines measured.
+5. **Data (R24).** The three truncated union series are BaoStock page loss; repaired copies
+   verified in isolation; no effect on the deployed strategy or its ledgers (never HS300 members);
+   0.29% of CSI500 member-months. Production repair left to the owner. Tencent's forward
+   adjustment is not exchange-consistent for some names (vendor check), a noise source in the wide
+   lake that does not drive the results.
+6. **Search history to date:** R1-R26 plus R23b; GP evaluations 86,860 (R16 17,421, R23 69,439);
+   one stray R19 withdrawn; the R7/R7b PASS verdicts remain withdrawn.
+
+Recommendations: (a) if the owner wants an implementable small-cap line, start a forward
+paper shadow of a sticky representative avoid book (100-200 names, 1M) on W1000 or W2000; it
+needs a daily small-cap price feed the production pipeline does not have, and only forward data
+can test it in a new period; (b) keep the deployed equity + CB allocation as the reference;
+(c) repair the three union series and add the length/foreign-row guard to the union ingest;
+(d) treat further GP or model-capacity work on these features as low-yield.
