@@ -842,3 +842,35 @@ on the union lake (a copy of production's) flags 5 files, identical in productio
 2017-01-18) and sh.600151 (member to 2019-11, prices end 2019-02-12) are truncated; sh.600687 and
 sz.000748 end where their membership does. The union lake is left as it is (frozen studies read
 it); those three names are absent from every month after their truncation date in R13 as in R1-R12.
+
+### R13 result (run 2026-12-02 on 199, W1000 2018-09..2026-10): R13a PASS, R13b PASS, R13c FAIL
+
+Universe: 98 month-ends x 1,000 names (2,812 distinct; about 34 names a month removed by the ST
+proxy); 60.4% of W1000 rows belong to names never in the HS300/CSI500 union lake.
+
+**R13a (H13 primary) PASS.** Fama-MacBeth coefficient on ON20 with the nine controls +0.0089, NW t
+4.37. Secondaries (Holm over three): rank IC +0.030, t 4.17 (p 0.00005, pass); never-union names
+only t 3.18 (p 0.0015, pass); the long-only book of the 200 highest ON20-on-r20 residuals against
+W1000 equal weight +0.27%/yr, TE 6.2%, t 0.15 (p 0.44, fail). Descriptive: with ON20 and ID20 both
+in the regression, ON20 t 2.67 and ID20 t -0.68, so the effect sits in the overnight term; t 3.66
+for 2018-09..2020 and 3.07 for 2021-2026 (the summary key says "2016_2020"; W1000 starts
+2018-09); mean coefficient 0.0104 in high and 0.0074 in low market-volatility months. Control t:
+log cap -3.18, turn20 -3.13, amihud20 -1.87, mom12_1 1.99, the rest |t| < 1. Deciles of ON20
+(excess over W1000 equal weight, %/month): -0.87, -0.38, -0.18, 0.04, 0.05, 0.26, 0.31, 0.54,
+0.13, 0.09: monotone up to decile 8, flat at the top. That shape is why the regression and IC pass
+and the top-200 book does not: the signal separates the low end, and the highest-overnight names
+earn no more than average. Implementation reading: ON20 is usable as an avoid filter (the lowest
+deciles), not as a buy list. That is a new hypothesis, not a result here.
+
+**R13b PASS.** The R2 model, trained only on HS300/CSI500 member rows, applied to W1000: rank IC
+0.101 (t 6.65). Equal weight minus the predicted-worst 20% against W1000 equal weight, 100M,
+2019-01..2026-10: CAGR 11.0% vs 7.4%, maxDD -32.2% vs -37.6%; paired excess +3.25%/yr, TE 3.1%,
+NW t 3.48, positive in 8 of 8 years. This is the first out-of-universe confirmation of the R2
+avoid signal; within HS300/CSI500 the corrected R7/R7b were FAILs (R7c). The difference is
+consistent with the avoid signal paying where dispersion and lottery-like names are larger.
+
+**R13c FAIL.** Adding ON20 and ID20 to the model: IC 0.101 (unchanged); avoid book over R13b's
++0.26%/yr, TE 0.45%, t 1.79, 6 of 8 years positive.
+
+Not yet examined (descriptive follow-ups, no verdicts): capital needed for an 800-name W1000 book,
+sparse versions, beta and size exposure of the R13b excess.
